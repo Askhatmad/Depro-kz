@@ -1,0 +1,506 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
+import { CategoryId, Product, ProductSize, ProductSpec } from "@/lib/types";
+import { CATEGORIES, compressImageFile, slugify } from "@/lib/utils";
+
+interface ProductEditorModalProps {
+  initial?: Product;
+  onSave: (product: Product) => void;
+  onClose: () => void;
+}
+
+export function ProductEditorModal({
+  initial,
+  onSave,
+  onClose,
+}: ProductEditorModalProps) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [category, setCategory] = useState<CategoryId>(
+    initial?.category ?? "mattresses"
+  );
+  const [price, setPrice] = useState(String(initial?.price ?? ""));
+  const [oldPrice, setOldPrice] = useState(
+    initial?.oldPrice ? String(initial.oldPrice) : ""
+  );
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [inStock, setInStock] = useState(initial?.inStock ?? true);
+  const [isBestseller, setIsBestseller] = useState(
+    initial?.isBestseller ?? false
+  );
+  const [kaspiLink, setKaspiLink] = useState(initial?.kaspiLink ?? "");
+  const [sizes, setSizes] = useState<ProductSize[]>(initial?.sizes ?? []);
+  const [specs, setSpecs] = useState<ProductSpec[]>(
+    initial?.specs ?? [{ key: "", value: "" }]
+  );
+  const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const [newImageUrl, setNewImageUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  const handleNameChange = (val: string) => {
+    setName(val);
+    if (!slugTouched) {
+      setSlug(slugify(val));
+    }
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = newImageUrl.trim();
+    if (!trimmed) return;
+    setImages((prev) => [...prev, trimmed]);
+    setNewImageUrl("");
+  };
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setUploading(true);
+    try {
+      const encoded = await Promise.all(
+        files.map((f) => compressImageFile(f, 1200, 0.75))
+      );
+      setImages((prev) => [...prev, ...encoded]);
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const moveImage = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= images.length) return;
+    setImages((prev) => {
+      const next = [...prev];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = name.trim();
+    const cleanSlug = (slug.trim() || slugify(cleanName)) || `item-${Date.now()}`;
+    const parsedPrice = Math.max(0, Number(price) || 0);
+    const parsedOld = Number(oldPrice) || undefined;
+
+    const cleanSizes = sizes
+      .filter((s) => s.label.trim() && s.price > 0)
+      .map((s) => ({
+        label: s.label.trim(),
+        price: Number(s.price),
+        oldPrice: s.oldPrice ? Number(s.oldPrice) : undefined,
+      }));
+
+    const cleanSpecs = specs
+      .filter((s) => s.key.trim() && s.value.trim())
+      .map((s) => ({ key: s.key.trim(), value: s.value.trim() }));
+
+    onSave({
+      id: initial?.id ?? `prod-${Date.now()}`,
+      name: cleanName,
+      slug: cleanSlug,
+      category,
+      description: description.trim(),
+      price: parsedPrice,
+      oldPrice: parsedOld,
+      sizes: cleanSizes.length > 0 ? cleanSizes : undefined,
+      specs: cleanSpecs,
+      images,
+      inStock,
+      isBestseller,
+      kaspiLink: kaspiLink.trim() || undefined,
+      isDemo: initial?.isDemo,
+      createdAt: initial?.createdAt ?? new Date().toISOString(),
+    });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-4 py-8"
+      role="dialog"
+      aria-modal="true"
+      aria-label={initial ? "Редактировать товар" : "Добавить товар"}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-3xl space-y-6 rounded-2xl border border-border bg-surface p-6 shadow-xl"
+      >
+        <div className="flex items-center justify-between border-b border-border pb-4">
+          <h2 className="text-xl font-semibold text-ink">
+            {initial ? `Редактирование: ${initial.name}` : "Новый товар"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Закрыть"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-muted hover:text-ink"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Название товара *
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              placeholder="Например, Матрас Comfort PLUS"
+              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Slug (URL-имя, транслит) *
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                required
+                value={slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value);
+                }}
+                placeholder="matras-comfort-plus"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSlugTouched(false);
+                  setSlug(slugify(name));
+                }}
+                className="h-11 rounded-xl border border-border px-3 text-xs font-medium text-ink hover:border-ink"
+              >
+                Авто
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Категория *
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as CategoryId)}
+              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Ссылка на Kaspi.kz (необязательно)
+            </label>
+            <input
+              type="url"
+              value={kaspiLink}
+              onChange={(e) => setKaspiLink(e.target.value)}
+              placeholder="https://kaspi.kz/shop/..."
+              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Базовая цена (₸) *
+            </label>
+            <input
+              type="number"
+              required
+              min={0}
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="149990"
+              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Старая цена (₸, для скидки −N%)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={oldPrice}
+              onChange={(e) => setOldPrice(e.target.value)}
+              placeholder="179990"
+              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-6">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={inStock}
+              onChange={(e) => setInStock(e.target.checked)}
+              className="h-4 w-4 accent-primary"
+            />
+            В наличии
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={isBestseller}
+              onChange={(e) => setIsBestseller(e.target.checked)}
+              className="h-4 w-4 accent-accent"
+            />
+            Хит продаж
+          </label>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-ink-secondary">
+            Описание *
+          </label>
+          <textarea
+            rows={3}
+            required
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full rounded-xl border border-border bg-background p-3 text-sm text-ink outline-none focus:border-ink"
+          />
+        </div>
+
+        {/* Размеры с ценами */}
+        <div className="space-y-2.5 rounded-xl border border-border bg-background p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-ink">
+              Размеры и цены (опционально)
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setSizes((prev) => [...prev, { label: "", price: Number(price) || 0 }])
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-ink"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Добавить размер
+            </button>
+          </div>
+          {sizes.map((s, idx) => (
+            <div key={idx} className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={s.label}
+                onChange={(e) =>
+                  setSizes((prev) =>
+                    prev.map((item, i) =>
+                      i === idx ? { ...item, label: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="160×200 см"
+                className="h-10 flex-1 min-w-[120px] rounded-lg border border-border bg-surface px-3 text-sm text-ink"
+              />
+              <input
+                type="number"
+                value={s.price || ""}
+                onChange={(e) =>
+                  setSizes((prev) =>
+                    prev.map((item, i) =>
+                      i === idx
+                        ? { ...item, price: Number(e.target.value) || 0 }
+                        : item
+                    )
+                  )
+                }
+                placeholder="Цена ₸"
+                className="h-10 w-32 rounded-lg border border-border bg-surface px-3 text-sm text-ink tabular-nums"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setSizes((prev) => prev.filter((_, i) => i !== idx))
+                }
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary hover:bg-muted hover:text-sale"
+                aria-label="Удалить размер"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Характеристики */}
+        <div className="space-y-2.5 rounded-xl border border-border bg-background p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-ink">
+              Характеристики
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setSpecs((prev) => [...prev, { key: "", value: "" }])
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-ink"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Добавить строку
+            </button>
+          </div>
+          {specs.map((spec, idx) => (
+            <div key={idx} className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={spec.key}
+                onChange={(e) =>
+                  setSpecs((prev) =>
+                    prev.map((item, i) =>
+                      i === idx ? { ...item, key: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="Параметр (например, Высота)"
+                className="h-10 flex-1 min-w-[140px] rounded-lg border border-border bg-surface px-3 text-sm text-ink"
+              />
+              <input
+                type="text"
+                value={spec.value}
+                onChange={(e) =>
+                  setSpecs((prev) =>
+                    prev.map((item, i) =>
+                      i === idx ? { ...item, value: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="Значение (например, 24 см)"
+                className="h-10 flex-1 min-w-[160px] rounded-lg border border-border bg-surface px-3 text-sm text-ink"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setSpecs((prev) => prev.filter((_, i) => i !== idx))
+                }
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary hover:bg-muted hover:text-sale"
+                aria-label="Удалить характеристику"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Фотографии с изменением порядка */}
+        <div className="space-y-3 rounded-xl border border-border bg-background p-4">
+          <span className="block text-sm font-semibold text-ink">
+            Фотографии (первое — главное)
+          </span>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={newImageUrl}
+              onChange={(e) => setNewImageUrl(e.target.value)}
+              placeholder="URL картинки или путь /products/..."
+              className="h-10 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+            />
+            <button
+              type="button"
+              onClick={handleAddImageUrl}
+              className="h-10 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-ink hover:border-ink"
+            >
+              Добавить URL
+            </button>
+            <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-surface px-4 text-xs font-semibold text-ink hover:bg-ink hover:text-white">
+              <Upload className="h-4 w-4" />
+              <span>{uploading ? "Сжатие..." : "Загрузить файл"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleUploadFiles}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          {images.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {images.map((img, idx) => (
+                <div
+                  key={`${img.slice(0, 24)}-${idx}`}
+                  className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2"
+                >
+                  <div className="aspect-square w-full overflow-hidden rounded-lg bg-muted p-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img}
+                      alt={`Фото ${idx + 1}`}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveImage(idx, -1)}
+                      aria-label="Сдвинуть левее"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-ink disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5 -rotate-90" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === images.length - 1}
+                      onClick={() => moveImage(idx, 1)}
+                      aria-label="Сдвинуть правее"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-ink disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5 -rotate-90" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setImages((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label="Удалить фото"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-sale hover:bg-muted"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-11 rounded-xl border border-border px-5 text-sm font-medium text-ink hover:border-ink"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover"
+          >
+            Сохранить товар
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
