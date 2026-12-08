@@ -10,8 +10,10 @@ import {
 import {
   AboutContent,
   BlogPost,
+  CartItem,
   GalleryItem,
   HeroSlide,
+  Locale,
   OrderRequest,
   Product,
   Review,
@@ -26,6 +28,9 @@ const KEYS = {
   reviews: "depro_reviews_v1",
   gallery: "depro_gallery_v1",
   orders: "depro_orders_v1",
+  cart: "depro_cart_v1",
+  favorites: "depro_favorites_v1",
+  locale: "depro_lang_v1",
 } as const;
 
 export const STORE_EVENT = "depro-store-updated";
@@ -260,4 +265,79 @@ export function deleteOrder(id: string): OrderRequest[] {
   const next = getOrders().filter((o) => o.id !== id);
   writeCollection(KEYS.orders, next);
   return next;
+}
+
+// --- Cart ---
+export function getCart(): CartItem[] {
+  return readCollection<CartItem[]>(KEYS.cart, []);
+}
+
+export function addToCart(
+  productId: string,
+  sizeLabel?: string,
+  quantity = 1
+): CartItem[] {
+  const key = `${productId}::${sizeLabel ?? ""}`;
+  const list = getCart();
+  const existing = list.find((item) => item.key === key);
+  const next = existing
+    ? list.map((item) =>
+        item.key === key
+          ? { ...item, quantity: item.quantity + quantity }
+          : item
+      )
+    : [...list, { key, productId, sizeLabel, quantity }];
+  writeCollection(KEYS.cart, next);
+  return next;
+}
+
+export function updateCartQuantity(key: string, quantity: number): CartItem[] {
+  const list = getCart();
+  const next =
+    quantity <= 0
+      ? list.filter((item) => item.key !== key)
+      : list.map((item) =>
+          item.key === key ? { ...item, quantity } : item
+        );
+  writeCollection(KEYS.cart, next);
+  return next;
+}
+
+export function removeFromCart(key: string): CartItem[] {
+  const next = getCart().filter((item) => item.key !== key);
+  writeCollection(KEYS.cart, next);
+  return next;
+}
+
+export function clearCart(): CartItem[] {
+  writeCollection(KEYS.cart, []);
+  return [];
+}
+
+// --- Favorites ---
+export function getFavorites(): string[] {
+  return readCollection<string[]>(KEYS.favorites, []);
+}
+
+export function toggleFavorite(productId: string): string[] {
+  const list = getFavorites();
+  const exists = list.includes(productId);
+  const next = exists
+    ? list.filter((id) => id !== productId)
+    : [productId, ...list];
+  writeCollection(KEYS.favorites, next);
+  return next;
+}
+
+// --- Locale ---
+export function getStoredLocale(): Locale {
+  if (!isBrowser()) return "ru";
+  const val = window.localStorage.getItem(KEYS.locale);
+  return val === "kz" ? "kz" : "ru";
+}
+
+export function setStoredLocale(locale: Locale): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(KEYS.locale, locale);
+  notifyStoreChanged();
 }

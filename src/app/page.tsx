@@ -9,9 +9,11 @@ import {
   Star,
   Truck,
 } from "lucide-react";
-import { ProductCard } from "@/components/catalog/ProductCard";
+import { BestsellersCarousel } from "@/components/home/BestsellersCarousel";
+import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { FadeInSection } from "@/components/ui/FadeInSection";
+import { useLanguage } from "@/lib/i18n";
 import {
   SEED_BLOG_POSTS,
   SEED_PRODUCTS,
@@ -20,42 +22,55 @@ import {
 } from "@/lib/seed";
 import { getBlogPosts, getProducts, getReviews, getSlides } from "@/lib/store";
 import { useStoreData } from "@/lib/useStoreData";
-import { CATEGORIES, formatDateRu } from "@/lib/utils";
+import { formatDateRu } from "@/lib/utils";
 
 const ADVANTAGES = [
   {
     icon: Factory,
-    title: "Производство СТ-KZ в Алматы",
-    description:
+    titleRu: "Производство СТ-KZ в Алматы",
+    titleKz: "Алматыдағы СТ-KZ өндірісі",
+    descRu:
       "Полный цикл без посредников: от навивки независимых пружин до каркасов кроватей из натурального бруса и берёзовой фанеры.",
+    descKz:
+      "Делдалсыз толық цикл: тәуелсіз серіппелерді ораудан бастап, табиғи брус пен қайың фанерінен кереует қаңқасын жасауға дейін.",
   },
   {
     icon: Clock,
-    title: "Любые размеры за 24 часа",
-    description:
+    titleRu: "Любые размеры за 24 часа",
+    titleKz: "Кез келген өлшем 24 сағатта",
+    descRu:
       "Изготовим матрас по индивидуальным меркам вашей кровати за одни сутки с сохранением полной заводской гарантии.",
+    descKz:
+      "Кереуетіңіздің жеке өлшемдері бойынша толық зауыттық кепілдікті сақтай отырып, бір тәулік ішінде матрас жасап береміз.",
   },
   {
     icon: Truck,
-    title: "Бесплатная доставка и сборка",
-    description:
+    titleRu: "Бесплатная доставка и сборка",
+    titleKz: "Тегін жеткізу және жинау",
+    descRu:
       "По Алматы — доставка и профессиональная сборка кроватей бесплатно. Бережная логистика по всему Казахстану.",
+    descKz:
+      "Алматы бойынша жеткізу және кереуеттерді кәсіби жинау тегін. Бүкіл Қазақстан бойынша ұқыпты жеткізу.",
   },
   {
     icon: ShieldCheck,
-    title: "Гарантия до 10 лет и хранение",
-    description:
+    titleRu: "Гарантия до 10 лет и хранение",
+    titleKz: "10 жылға дейін кепілдік және сақтау",
+    descRu:
       "Честная гарантия производителя. Если ремонт ещё не окончен — бесплатно сохраним ваш заказ на нашем складе.",
+    descKz:
+      "Өндірушінің адал кепілдігі. Егер жөндеу әлі аяқталмаса — тапсырысыңызды қоймамызда тегін сақтаймыз.",
   },
 ];
 
 export default function HomePage() {
+  const { locale, t } = useLanguage();
   const [slides] = useStoreData(getSlides, SEED_SLIDES);
   const [products] = useStoreData(getProducts, SEED_PRODUCTS);
   const [posts] = useStoreData(getBlogPosts, SEED_BLOG_POSTS);
   const [reviews] = useStoreData(getReviews, SEED_REVIEWS);
 
-  const bestsellers = products.filter((p) => p.isBestseller).slice(0, 8);
+  const bestsellers = products.filter((p) => p.isBestseller);
   const latestPosts = posts.slice(0, 3);
   const topReviews = reviews.slice(0, 3);
 
@@ -63,91 +78,63 @@ export default function HomePage() {
     <div>
       <HeroSlider slides={slides} />
 
-      {/* Хиты продаж */}
-      <section className="mx-auto max-w-[1280px] px-4 py-14 md:px-8 md:py-24">
+      {/* Категории каталога (карусель) */}
+      <section className="mx-auto max-w-[1280px] px-4 pt-12 pb-6 md:px-8 md:pt-16 md:pb-8">
         <FadeInSection>
-          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end md:mb-12">
-            <div className="space-y-2">
-              <p className="eyebrow">Выбор покупателей</p>
-              <h2 className="h2-editorial">Хиты продаж</h2>
+          <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end md:mb-8">
+            <div className="space-y-1.5">
+              <p className="eyebrow">
+                {t("Коллекция для спальни и дома", "Жатын бөлме мен үйге арналған топтама")}
+              </p>
+              <h2 className="h2-editorial">
+                {t("Категории каталога", "Каталог санаттары")}
+              </h2>
             </div>
             <Link
               href="/catalog"
               className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent transition-colors"
             >
-              <span>Весь каталог</span>
+              <span>{t("Весь каталог", "Барлық каталог")}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
-            {bestsellers.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <CategoryCarousel />
         </FadeInSection>
       </section>
 
-      {/* Плитки категорий */}
-      <section className="bg-muted py-14 md:py-24">
-        <div className="mx-auto max-w-[1280px] px-4 md:px-8">
-          <FadeInSection>
-            <div className="mb-8 space-y-2 md:mb-12">
-              <p className="eyebrow">Коллекция для спальни и дома</p>
-              <h2 className="h2-editorial">Категории каталога</h2>
+      {/* Хиты продаж (карусель) */}
+      <section className="mx-auto max-w-[1280px] px-4 py-10 md:px-8 md:py-16">
+        <FadeInSection>
+          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end md:mb-10">
+            <div className="space-y-2">
+              <p className="eyebrow">{t("Выбор покупателей", "Сатып алушылар таңдауы")}</p>
+              <h2 className="h2-editorial">{t("Хиты продаж", "Сату көшбасшылары")}</h2>
             </div>
+            <Link
+              href="/catalog"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent transition-colors"
+            >
+              <span>{t("Смотреть все модели", "Барлық үлгілерді көру")}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
-              {CATEGORIES.map((cat) => {
-                const count = products.filter((p) => p.category === cat.id).length;
-                return (
-                  <Link
-                    key={cat.id}
-                    href={`/catalog/${cat.id}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md"
-                  >
-                    <div className="aspect-square w-full bg-muted/60 p-4">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={cat.image}
-                        alt={cat.name}
-                        loading="lazy"
-                        className="h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-                      />
-                    </div>
-                    <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-lg font-semibold text-ink">
-                            {cat.name}
-                          </h3>
-                          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-ink-secondary tabular-nums">
-                            {count}
-                          </span>
-                        </div>
-                        <p className="text-sm text-ink-secondary line-clamp-2">
-                          {cat.description}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink group-hover:text-accent transition-colors">
-                        <span>Перейти в раздел</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </FadeInSection>
-        </div>
+          <BestsellersCarousel products={bestsellers} />
+        </FadeInSection>
       </section>
 
       {/* Преимущества */}
       <section className="mx-auto max-w-[1280px] px-4 py-14 md:px-8 md:py-24">
         <FadeInSection>
           <div className="mb-8 space-y-2 md:mb-12">
-            <p className="eyebrow">Почему DEPRO HOME</p>
-            <h2 className="h2-editorial">Собственный стандарт тишины и качества</h2>
+            <p className="eyebrow">{t("Почему DEPRO HOME", "Неліктен DEPRO HOME")}</p>
+            <h2 className="h2-editorial">
+              {t(
+                "Собственный стандарт тишины и качества",
+                "Тыныштық пен сапаның меншікті стандарты"
+              )}
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
@@ -155,15 +142,17 @@ export default function HomePage() {
               const Icon = adv.icon;
               return (
                 <div
-                  key={adv.title}
+                  key={adv.titleRu}
                   className="rounded-2xl border border-border bg-surface p-6 space-y-4"
                 >
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-accent">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <h3 className="text-lg font-semibold text-ink">{adv.title}</h3>
+                  <h3 className="text-lg font-semibold text-ink">
+                    {t(adv.titleRu, adv.titleKz)}
+                  </h3>
                   <p className="text-sm leading-relaxed text-ink-secondary">
-                    {adv.description}
+                    {t(adv.descRu, adv.descKz)}
                   </p>
                 </div>
               );
@@ -178,14 +167,16 @@ export default function HomePage() {
           <FadeInSection>
             <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end md:mb-12">
               <div className="space-y-2">
-                <p className="eyebrow">Экспертиза сна</p>
-                <h2 className="h2-editorial">Советы по выбору и уходу</h2>
+                <p className="eyebrow">{t("Экспертиза сна", "Ұйқы сараптамасы")}</p>
+                <h2 className="h2-editorial">
+                  {t("Советы по выбору и уходу", "Таңдау және күтім кеңестері")}
+                </h2>
               </div>
               <Link
                 href="/blog"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent transition-colors"
               >
-                <span>Все статьи</span>
+                <span>{t("Все статьи", "Барлық мақалалар")}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -209,7 +200,7 @@ export default function HomePage() {
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                     <div className="space-y-2">
                       <p className="text-xs text-ink-secondary">
-                        {formatDateRu(post.publishedAt)} · {post.readTime}
+                        {formatDateRu(post.publishedAt, locale)} · {post.readTime}
                       </p>
                       <h3 className="text-lg font-semibold leading-snug text-ink group-hover:text-accent transition-colors">
                         {post.title}
@@ -219,7 +210,7 @@ export default function HomePage() {
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-                      <span>Читать статью</span>
+                      <span>{t("Читать статью", "Мақаланы оқу")}</span>
                       <ArrowRight className="h-4 w-4" />
                     </span>
                   </div>
@@ -235,14 +226,14 @@ export default function HomePage() {
         <FadeInSection>
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end md:mb-12">
             <div className="space-y-2">
-              <p className="eyebrow">Опыт клиентов</p>
-              <h2 className="h2-editorial">Отзывы покупателей</h2>
+              <p className="eyebrow">{t("Опыт клиентов", "Клиенттер тәжірибесі")}</p>
+              <h2 className="h2-editorial">{t("Отзывы покупателей", "Сатып алушылар пікірлері")}</h2>
             </div>
             <Link
               href="/reviews"
               className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent transition-colors"
             >
-              <span>Все отзывы</span>
+              <span>{t("Все отзывы", "Барлық пікірлер")}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -275,7 +266,7 @@ export default function HomePage() {
                   <span className="font-semibold text-ink">
                     {review.author} · {review.city}
                   </span>
-                  <span>{formatDateRu(review.date)}</span>
+                  <span>{formatDateRu(review.date, locale)}</span>
                 </div>
               </div>
             ))}

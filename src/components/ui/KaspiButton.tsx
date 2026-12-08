@@ -1,4 +1,7 @@
+"use client";
+
 import { ExternalLink } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface KaspiLogoProps {
   className?: string;
@@ -36,6 +39,8 @@ export function KaspiButton({
   compact = false,
   className = "",
 }: KaspiButtonProps) {
+  const { t } = useLanguage();
+
   return (
     <a
       href={href}
@@ -47,7 +52,9 @@ export function KaspiButton({
     >
       <KaspiLogo className={compact ? "h-5 w-5 shrink-0" : "h-6 w-6 shrink-0"} />
       <span className="whitespace-nowrap">
-        {compact ? "Купить в Kaspi.kz" : "Оплатить через Kaspi.kz"}
+        {compact
+          ? t("Купить в Kaspi.kz", "Kaspi.kz-те сатып алу")
+          : t("Оплатить через Kaspi.kz", "Kaspi.kz арқылы төлеу")}
       </span>
       <ExternalLink className="h-4 w-4 shrink-0 opacity-85" />
     </a>

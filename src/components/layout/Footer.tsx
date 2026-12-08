@@ -2,23 +2,26 @@
 
 import Link from "next/link";
 import { MapPin, MessageCircle, Phone, Clock } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 import { getAbout } from "@/lib/store";
 import { SEED_ABOUT } from "@/lib/seed";
 import { useStoreData } from "@/lib/useStoreData";
-import { CATEGORIES } from "@/lib/utils";
-
-const MENU_LINKS = [
-  { href: "/", label: "Главная" },
-  { href: "/catalog", label: "Каталог" },
-  { href: "/blog", label: "Советы" },
-  { href: "/about", label: "О компании" },
-  { href: "/reviews", label: "Отзывы" },
-  { href: "/gallery", label: "Галерея работ" },
-  { href: "/admin", label: "Админ-панель" },
-];
+import { CATEGORIES, getCategoryName } from "@/lib/utils";
 
 export function Footer() {
   const [about] = useStoreData(getAbout, SEED_ABOUT);
+  const { locale, t } = useLanguage();
+
+  const menuLinks = [
+    { href: "/", label: t("Главная", "Басты бет") },
+    { href: "/catalog", label: t("Каталог", "Каталог") },
+    { href: "/blog", label: t("Советы", "Кеңестер") },
+    { href: "/about", label: t("О компании", "Компания туралы") },
+    { href: "/reviews", label: t("Отзывы", "Пікірлер") },
+    { href: "/gallery", label: t("Галерея работ", "Жұмыстар галереясы") },
+    { href: "/contacts", label: t("Контакты", "Байланыс") },
+    { href: "/admin", label: t("Админ-панель", "Әкімші панелі") },
+  ];
 
   return (
     <footer className="mt-auto bg-[#141414] text-white">
@@ -34,9 +37,10 @@ export function Footer() {
               />
             </Link>
             <p className="text-sm leading-relaxed text-white/70">
-              Отечественный производитель ортопедических матрасов и интерьерных
-              кроватей полного цикла в Алматы. Стандарты СТ-KZ, честная гарантия
-              и доставка по всему Казахстану.
+              {t(
+                "Отечественный производитель ортопедических матрасов и интерьерных кроватей полного цикла в Алматы. Стандарты СТ-KZ, честная гарантия и доставка по всему Казахстану.",
+                "Алматыдағы ортопедиялық матрастар мен интерьерлік кереуеттердің толық циклді отандық өндірушісі. СТ-KZ стандарттары, адал кепілдік және бүкіл Қазақстан бойынша жеткізу."
+              )}
             </p>
             <div className="flex items-center gap-3 pt-1">
               <a
@@ -74,9 +78,9 @@ export function Footer() {
           </div>
 
           <div>
-            <p className="eyebrow mb-4">Навигация</p>
+            <p className="eyebrow mb-4">{t("Навигация", "Навигация")}</p>
             <ul className="space-y-2.5 text-sm">
-              {MENU_LINKS.map((item) => (
+              {menuLinks.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
@@ -90,7 +94,7 @@ export function Footer() {
           </div>
 
           <div>
-            <p className="eyebrow mb-4">Каталог</p>
+            <p className="eyebrow mb-4">{t("Каталог", "Каталог")}</p>
             <ul className="space-y-2.5 text-sm">
               {CATEGORIES.map((cat) => (
                 <li key={cat.id}>
@@ -98,7 +102,7 @@ export function Footer() {
                     href={`/catalog/${cat.id}`}
                     className="text-white/75 transition-colors hover:text-white"
                   >
-                    {cat.name}
+                    {getCategoryName(cat.id, locale)}
                   </Link>
                 </li>
               ))}
@@ -106,7 +110,9 @@ export function Footer() {
           </div>
 
           <div>
-            <p className="eyebrow mb-4">Шоу-рум и контакты</p>
+            <p className="eyebrow mb-4">
+              {t("Шоу-рум и контакты", "Шоу-рум және байланыс")}
+            </p>
             <ul className="space-y-3.5 text-sm text-white/80">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
@@ -130,8 +136,16 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-8 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} DEPRO HOME Kazakhstan. Все права защищены.</p>
-          <p>Демо-витрина · Цены указаны в тенге (₸)</p>
+          <p>
+            © {new Date().getFullYear()} DEPRO HOME Kazakhstan.{" "}
+            {t("Все права защищены.", "Барлық құқықтар қорғалған.")}
+          </p>
+          <p>
+            {t(
+              "Демо-витрина · Цены указаны в тенге (₸)",
+              "Демо-витрина · Бағалар теңгемен (₸) көрсетілген"
+            )}
+          </p>
         </div>
       </div>
     </footer>

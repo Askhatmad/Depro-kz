@@ -2,13 +2,30 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, MessageCircle, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Heart,
+  ShoppingBag,
+} from "lucide-react";
 import { OrderModal } from "@/components/catalog/OrderModal";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { KaspiButton } from "@/components/ui/KaspiButton";
-import { SEED_ABOUT, SEED_PRODUCTS } from "@/lib/seed";
-import { getAbout, getProducts } from "@/lib/store";
+import {
+  translateProductName,
+  translateSpecKey,
+  translateSpecValue,
+  useLanguage,
+} from "@/lib/i18n";
+import { SEED_PRODUCTS } from "@/lib/seed";
+import {
+  addToCart,
+  getFavorites,
+  getProducts,
+  toggleFavorite,
+} from "@/lib/store";
 import { useStoreData } from "@/lib/useStoreData";
 import {
   formatPrice,
@@ -20,11 +37,15 @@ interface ProductDetailViewProps {
   slug: string;
 }
 
+const EMPTY_FAVS: string[] = [];
+
 export function ProductDetailView({ slug }: ProductDetailViewProps) {
+  const { locale, t } = useLanguage();
   const [products] = useStoreData(getProducts, SEED_PRODUCTS);
-  const [about] = useStoreData(getAbout, SEED_ABOUT);
+  const [favorites] = useStoreData(getFavorites, EMPTY_FAVS);
   const [selectedSizeIndex, setSelectedSizeIndex] = useState(0);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const product = useMemo(
     () => products.find((p) => p.slug === slug),
@@ -41,56 +62,69 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   if (!product) {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-16 text-center md:px-8">
-        <h1 className="h2-editorial">Товар не найден</h1>
+        <h1 className="h2-editorial">
+          {t("Товар не найден", "Тауар табылмады")}
+        </h1>
         <p className="mt-2 text-ink-secondary">
-          Возможно, модель была удалена или перемещена.
+          {t(
+            "Возможно, модель была удалена или перемещена.",
+            "Мүмкін, үлгі өшірілген немесе орны ауыстырылған."
+          )}
         </p>
         <Link
           href="/catalog"
           className="mt-6 inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Вернуться в каталог</span>
+          <span>{t("Вернуться в каталог", "Каталогқа оралу")}</span>
         </Link>
       </div>
     );
   }
 
+  const displayName = translateProductName(product.name, locale);
+  const isFav = favorites.includes(product.id);
   const sizes = product.sizes && product.sizes.length > 0 ? product.sizes : null;
   const activeSize = sizes ? sizes[selectedSizeIndex] ?? sizes[0] : null;
   const activePrice = activeSize ? activeSize.price : product.price;
   const activeOldPrice = activeSize ? activeSize.oldPrice : product.oldPrice;
   const discount = getDiscountPercent(activePrice, activeOldPrice);
 
+  const handleAddToCart = () => {
+    addToCart(product.id, activeSize?.label, 1);
+    setAddedToCart(true);
+    window.setTimeout(() => setAddedToCart(false), 1800);
+  };
+
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 pb-28 md:px-8 md:py-14 md:pb-20">
       {/* Хлебные крошки */}
       <nav
-        aria-label="Хлебные крошки"
+        aria-label={t("Хлебные крошки", "Навигация тізбегі")}
         className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-secondary sm:text-sm"
       >
         <Link href="/" className="hover:text-ink transition-colors">
-          Главная
+          {t("Главная", "Басты бет")}
         </Link>
         <span>/</span>
         <Link href="/catalog" className="hover:text-ink transition-colors">
-          Каталог
+          {t("Каталог", "Каталог")}
         </Link>
         <span>/</span>
         <Link
           href={`/catalog/${product.category}`}
           className="hover:text-ink transition-colors"
         >
-          {getCategoryName(product.category)}
+          {getCategoryName(product.category, locale)}
         </Link>
         <span>/</span>
-        <span className="text-ink font-medium">{product.name}</span>
+        <span className="text-ink font-medium">{displayName}</span>
       </nav>
 
       {/* Основная сетка товара */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
-          <ProductGallery images={product.images} productName={product.name} />
+          <ProductGallery images={product.images} productName={displayName} />
         </div>
 
         <div className="space-y-6 lg:col-span-6">
@@ -108,12 +142,14 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
                     product.inStock ? "text-accent" : "text-ink-secondary"
                   }`}
                 />
-                {product.inStock ? "В наличии" : "Под заказ · 24 часа"}
+                {product.inStock
+                  ? t("В наличии", "Қоймада бар")
+                  : t("Под заказ · 24 часа", "Тапсырыспен · 24 сағат")}
               </span>
 
               {product.isBestseller && (
                 <span className="inline-flex items-center rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
-                  Хит продаж
+                  {t("Хит продаж", "Сату көшбасшысы")}
                 </span>
               )}
 
@@ -125,7 +161,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             </div>
 
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[36px]">
-              {product.name}
+              {displayName}
             </h1>
 
             <div className="flex flex-wrap items-baseline gap-3 pt-1">
@@ -145,10 +181,10 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-ink">
-                  Выберите размер:
+                  {t("Выберите размер:", "Өлшемін таңдаңыз:")}
                 </span>
                 <span className="text-xs text-ink-secondary">
-                  Нестандарт за 24 ч
+                  {t("Нестандарт за 24 ч", "Стандарттан тыс — 24 сағ")}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -173,65 +209,84 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             </div>
           )}
 
-          {/* Кнопки заказа / Kaspi */}
+          {/* Кнопки: Kaspi, Корзина, Избранное, Быстрый заказ */}
           <div className="space-y-3 pt-1">
-            {product.kaspiLink ? (
-              <>
-                <KaspiButton href={product.kaspiLink} className="w-full" />
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setOrderOpen(true)}
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-ink bg-transparent px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
-                  >
-                    <ShoppingBag className="h-4 w-4" />
-                    <span>Заказать (скидка за наличные)</span>
-                  </button>
-                  <a
-                    href={`https://wa.me/${about.whatsapp}?text=${encodeURIComponent(
-                      `Здравствуйте! Интересует ${product.name}${
-                        activeSize ? ` (${activeSize.label})` : ""
-                      }`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-ink"
-                  >
-                    <MessageCircle className="h-4 w-4 text-accent" />
-                    <span>Консультация в WhatsApp</span>
-                  </a>
-                </div>
-              </>
-            ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setOrderOpen(true)}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary-hover"
-                >
-                  <ShoppingBag className="h-4 w-4" />
-                  <span>Заказать</span>
-                </button>
-                <a
-                  href={`https://wa.me/${about.whatsapp}?text=${encodeURIComponent(
-                    `Здравствуйте! Интересует ${product.name}${
-                      activeSize ? ` (${activeSize.label})` : ""
-                    }`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-ink px-6 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Спросить в WhatsApp</span>
-                </a>
-              </div>
+            {product.kaspiLink && (
+              <KaspiButton href={product.kaspiLink} className="w-full" />
             )}
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className={`inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors ${
+                  addedToCart
+                    ? "bg-accent text-white"
+                    : "bg-primary text-white hover:bg-primary-hover"
+                }`}
+              >
+                {addedToCart ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>{t("Добавлено в корзину", "Себетке қосылды")}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="h-4 w-4" />
+                    <span>{t("В корзину", "Себетке қосу")}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleFavorite(product.id)}
+                aria-label={
+                  isFav
+                    ? t("Убрать из избранного", "Таңдаулылардан өшіру")
+                    : t("Добавить в избранное", "Таңдаулыларға қосу")
+                }
+                aria-pressed={isFav}
+                className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                  isFav
+                    ? "border-accent bg-accent text-white"
+                    : "border-border bg-surface text-ink hover:border-ink"
+                }`}
+              >
+                <Heart className={`h-5 w-5 ${isFav ? "fill-white" : ""}`} />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setOrderOpen(true)}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-ink bg-transparent px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+              >
+                <span>
+                  {product.kaspiLink
+                    ? t(
+                        "Быстрый заказ (скидка за наличные)",
+                        "Жылдам тапсырыс (қолма-қол жеңілдік)"
+                      )
+                    : t("Оформить заявку в 1 клик", "1 рет басумен тапсырыс беру")}
+                </span>
+              </button>
+
+              {addedToCart && (
+                <Link
+                  href="/cart"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-surface px-5 text-sm font-semibold text-ink hover:border-ink"
+                >
+                  {t("Перейти в корзину →", "Себетке өту →")}
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Описание */}
           <div className="space-y-2 border-t border-border pt-6">
-            <p className="eyebrow">О модели</p>
+            <p className="eyebrow">{t("О модели", "Үлгі туралы")}</p>
             <p className="text-base leading-relaxed text-ink">
               {product.description}
             </p>
@@ -240,7 +295,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
           {/* Таблица характеристик */}
           {product.specs.length > 0 && (
             <div className="space-y-3 border-t border-border pt-6">
-              <p className="eyebrow">Характеристики</p>
+              <p className="eyebrow">{t("Характеристики", "Сипаттамалары")}</p>
               <div className="overflow-hidden rounded-2xl border border-border bg-surface">
                 <dl className="divide-y divide-border">
                   {product.specs.map((spec) => (
@@ -249,10 +304,10 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
                       className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-12 sm:gap-4"
                     >
                       <dt className="text-sm text-ink-secondary sm:col-span-5">
-                        {spec.key}
+                        {translateSpecKey(spec.key, locale)}
                       </dt>
                       <dd className="text-sm font-medium text-ink sm:col-span-7">
-                        {spec.value}
+                        {translateSpecValue(spec.value, locale)}
                       </dd>
                     </div>
                   ))}
@@ -268,14 +323,16 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
         <section className="mt-16 border-t border-border pt-14 md:mt-24 md:pt-16">
           <div className="mb-8 flex items-end justify-between">
             <div>
-              <p className="eyebrow">Смотрите также</p>
-              <h2 className="h2-editorial mt-1">Похожие товары</h2>
+              <p className="eyebrow">{t("Смотрите также", "Сондай-ақ қараңыз")}</p>
+              <h2 className="h2-editorial mt-1">
+                {t("Похожие товары", "Ұқсас тауарлар")}
+              </h2>
             </div>
             <Link
               href={`/catalog/${product.category}`}
               className="text-sm font-semibold text-ink hover:text-accent transition-colors"
             >
-              Весь раздел →
+              {t("Весь раздел →", "Бөлімнің барлығы →")}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
@@ -288,7 +345,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
 
       {/* Mobile sticky bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur-md md:hidden">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2.5">
           <div className="min-w-0">
             {activeSize && (
               <p className="truncate text-[11px] text-ink-secondary">
@@ -299,17 +356,37 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
               {formatPrice(activePrice)}
             </p>
           </div>
-          {product.kaspiLink ? (
-            <KaspiButton href={product.kaspiLink} compact className="shrink-0" />
-          ) : (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setOrderOpen(true)}
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-white"
+              onClick={() => toggleFavorite(product.id)}
+              aria-label={t("Избранное", "Таңдаулылар")}
+              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                isFav
+                  ? "border-accent bg-accent text-white"
+                  : "border-border bg-surface text-ink"
+              }`}
             >
-              Заказать
+              <Heart className={`h-4.5 w-4.5 ${isFav ? "fill-white" : ""}`} />
             </button>
-          )}
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-white"
+            >
+              {addedToCart ? (
+                <>
+                  <Check className="h-4 w-4" />
+                  <span>{t("В корзине", "Себетте")}</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="h-4 w-4" />
+                  <span>{t("В корзину", "Себетке")}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -317,7 +394,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
         open={orderOpen}
         onClose={() => setOrderOpen(false)}
         productId={product.id}
-        productName={product.name}
+        productName={displayName}
         sizeLabel={activeSize?.label}
         price={activePrice}
       />

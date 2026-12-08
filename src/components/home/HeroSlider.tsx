@@ -3,13 +3,39 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 import { HeroSlide } from "@/lib/types";
+
+const SLIDE_KZ: Record<
+  string,
+  { title: string; subtitle: string; buttonText: string }
+> = {
+  "slide-1": {
+    title: "DEPRO 2026 матрастар мен кереуеттер топтамасы",
+    subtitle:
+      "Алматыдағы толық циклді меншікті өндіріс. СТ-KZ сапа стандарттары, табиғи латекс, кокос және ДСП-сыз брус қаңқалар.",
+    buttonText: "Каталогты көру",
+  },
+  "slide-2": {
+    title: "Алматы бойынша тегін жеткізу және жинау",
+    subtitle:
+      "Кереует пен матрасты жеткізіп, зауыттық стандарт бойынша ұқыпты жинап береміз. Қолма-қол төлем кезінде кереуеттерге 10%, матрастарға 5% жеңілдік.",
+    buttonText: "Кереует таңдау",
+  },
+  "slide-3": {
+    title: "Стандарттан тыс өлшемдер 24 сағатта",
+    subtitle:
+      "Кереуетіңізге дәл келетін матрасты бір тәулікте жасаймыз. Ал жөндеу әлі жүріп жатса — тапсырысты қоймамызда тегін сақтаймыз.",
+    buttonText: "Матрас таңдау",
+  },
+};
 
 interface HeroSliderProps {
   slides: HeroSlide[];
 }
 
 export function HeroSlider({ slides }: HeroSliderProps) {
+  const { locale, t } = useLanguage();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -54,11 +80,15 @@ export function HeroSlider({ slides }: HeroSliderProps) {
         touchStartX.current = null;
       }}
       aria-roledescription="carousel"
-      aria-label="Акции и новости DEPRO"
+      aria-label={t("Акции и новости DEPRO", "DEPRO акциялары мен жаңалықтары")}
     >
       <div className="relative h-[460px] sm:h-[520px] lg:h-[580px] w-full">
         {slides.map((slide, i) => {
           const active = i === safeIndex;
+          const kz = locale === "kz" ? SLIDE_KZ[slide.id] : undefined;
+          const slideTitle = kz?.title ?? slide.title;
+          const slideSubtitle = kz?.subtitle ?? slide.subtitle;
+          const slideButton = kz?.buttonText ?? slide.buttonText;
           return (
             <div
               key={slide.id}
@@ -70,27 +100,27 @@ export function HeroSlider({ slides }: HeroSliderProps) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={slide.image}
-                alt={slide.title}
+                alt={slideTitle}
                 className="absolute inset-0 h-full w-full object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35" />
 
               <div className="relative z-10 mx-auto flex h-full max-w-[1280px] items-center px-4 md:px-16">
                 <div className="max-w-2xl space-y-5 text-white">
-                  <p className="eyebrow text-[#D8B994]">DEPRO HOME · Алматы</p>
+                  <p className="eyebrow text-[#D8B994]">DEPRO HOME · {t("Алматы", "Алматы")}</p>
                   <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.02em] text-white md:text-[48px] lg:text-[56px]">
-                    {slide.title}
+                    {slideTitle}
                   </h1>
                   <p className="max-w-xl text-base leading-relaxed text-white/85 md:text-lg">
-                    {slide.subtitle}
+                    {slideSubtitle}
                   </p>
-                  {slide.buttonText && slide.link && (
+                  {slideButton && slide.link && (
                     <div className="pt-2">
                       <Link
                         href={slide.link}
                         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-7 text-base font-semibold text-ink transition-colors duration-200 hover:bg-muted sm:w-auto"
                       >
-                        <span>{slide.buttonText}</span>
+                        <span>{slideButton}</span>
                         <ArrowRight className="h-4 w-4" />
                       </Link>
                     </div>
@@ -107,7 +137,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
           <button
             type="button"
             onClick={goPrev}
-            aria-label="Предыдущий слайд"
+            aria-label={t("Предыдущий слайд", "Алдыңғы слайд")}
             className="absolute left-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/60 md:inline-flex"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -115,7 +145,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
           <button
             type="button"
             onClick={goNext}
-            aria-label="Следующий слайд"
+            aria-label={t("Следующий слайд", "Келесі слайд")}
             className="absolute right-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/60 md:inline-flex"
           >
             <ChevronRight className="h-5 w-5" />
@@ -127,7 +157,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
                 key={s.id}
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Слайд ${i + 1}`}
+                aria-label={`${t("Слайд", "Слайд")} ${i + 1}`}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   i === safeIndex ? "w-8 bg-white" : "w-2 bg-white/45 hover:bg-white/75"
                 }`}

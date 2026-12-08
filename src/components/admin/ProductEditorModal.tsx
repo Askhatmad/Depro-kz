@@ -2,7 +2,16 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
-import { CategoryId, Product, ProductSize, ProductSpec } from "@/lib/types";
+import {
+  BedSizeType,
+  BedStyle,
+  CategoryId,
+  MattressSegment,
+  Product,
+  ProductSize,
+  ProductSpec,
+  SofaType,
+} from "@/lib/types";
 import { CATEGORIES, compressImageFile, slugify } from "@/lib/utils";
 
 interface ProductEditorModalProps {
@@ -21,6 +30,18 @@ export function ProductEditorModal({
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [category, setCategory] = useState<CategoryId>(
     initial?.category ?? "mattresses"
+  );
+  const [segment, setSegment] = useState<MattressSegment>(
+    initial?.segment ?? "comfort"
+  );
+  const [sofaType, setSofaType] = useState<SofaType>(
+    initial?.sofaType ?? "straight"
+  );
+  const [bedStyle, setBedStyle] = useState<BedStyle>(
+    initial?.bedStyle ?? "classic"
+  );
+  const [bedSizeTypes, setBedSizeTypes] = useState<BedSizeType[]>(
+    initial?.bedSizeTypes ?? ["double"]
   );
   const [price, setPrice] = useState(String(initial?.price ?? ""));
   const [oldPrice, setOldPrice] = useState(
@@ -103,6 +124,13 @@ export function ProductEditorModal({
       name: cleanName,
       slug: cleanSlug,
       category,
+      segment: category === "mattresses" ? segment : undefined,
+      sofaType: category === "sofas" ? sofaType : undefined,
+      bedStyle: category === "beds" ? bedStyle : undefined,
+      bedSizeTypes:
+        category === "beds" && bedSizeTypes.length > 0
+          ? bedSizeTypes
+          : undefined,
       description: description.trim(),
       price: parsedPrice,
       oldPrice: parsedOld,
@@ -215,6 +243,92 @@ export function ProductEditorModal({
               className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
             />
           </div>
+
+          {category === "mattresses" && (
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-ink-secondary">
+                Сегмент матраса
+              </label>
+              <select
+                value={segment}
+                onChange={(e) => setSegment(e.target.value as MattressSegment)}
+                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+              >
+                <option value="comfort">Комфорт</option>
+                <option value="elite">Элитный</option>
+                <option value="luxe">Люкс</option>
+              </select>
+            </div>
+          )}
+
+          {category === "sofas" && (
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-ink-secondary">
+                Тип дивана
+              </label>
+              <select
+                value={sofaType}
+                onChange={(e) => setSofaType(e.target.value as SofaType)}
+                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+              >
+                <option value="straight">Прямой</option>
+                <option value="modular">Модульный</option>
+                <option value="corner">Угловой</option>
+              </select>
+            </div>
+          )}
+
+          {category === "beds" && (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">
+                  Дизайн модели кровати
+                </label>
+                <select
+                  value={bedStyle}
+                  onChange={(e) => setBedStyle(e.target.value as BedStyle)}
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+                >
+                  <option value="classic">Классическая</option>
+                  <option value="puffy">Дутая модель</option>
+                  <option value="designer">Дизайнерская сложная модель</option>
+                </select>
+              </div>
+              <div>
+                <span className="mb-1 block text-xs font-medium text-ink-secondary">
+                  Варианты спального места
+                </span>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  {(
+                    [
+                      { id: "single", label: "Односпальная" },
+                      { id: "semi", label: "Полуторная" },
+                      { id: "double", label: "Двуспальная" },
+                    ] as const
+                  ).map((sz) => (
+                    <label
+                      key={sz.id}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={bedSizeTypes.includes(sz.id)}
+                        onChange={() =>
+                          setBedSizeTypes((prev) =>
+                            prev.includes(sz.id)
+                              ? prev.filter((x) => x !== sz.id)
+                              : [...prev, sz.id]
+                          )
+                        }
+                        className="h-4 w-4 accent-primary"
+                      />
+                      <span>{sz.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-ink-secondary">

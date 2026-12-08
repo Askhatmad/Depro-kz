@@ -1,36 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Award,
-  Clock,
-  Factory,
-  Hammer,
-  Layers,
-  Leaf,
-  MapPin,
-  MessageCircle,
-  Phone,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
 import { FadeInSection } from "@/components/ui/FadeInSection";
+import { useLanguage } from "@/lib/i18n";
 import { SEED_ABOUT } from "@/lib/seed";
 import { getAbout } from "@/lib/store";
+import { AboutSection } from "@/lib/types";
 import { useStoreData } from "@/lib/useStoreData";
 
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Layers,
-  Leaf,
-  Sparkles,
-  ShieldCheck,
-  Hammer,
-  Award,
-  Factory,
-};
-
 export default function AboutPage() {
+  const { t } = useLanguage();
   const [about] = useStoreData(getAbout, SEED_ABOUT);
+
+  const sections: AboutSection[] =
+    about.sections && about.sections.length > 0
+      ? about.sections
+      : [
+          {
+            id: "sec-legacy-1",
+            eyebrow: "Производство полного цикла",
+            title: "Эволюция вашего сна: контроль каждого миллиметра",
+            text: `${about.story}\n\n${about.productionText}`.trim(),
+            image: "/hero/slide-1.jpg",
+          },
+          {
+            id: "sec-legacy-2",
+            eyebrow: "Сроки, сервис и гарантия",
+            title: "Нестандартные размеры за 24 часа и гарантия до 10 лет",
+            text: about.warrantyText,
+            image: "/hero/slide-2.jpg",
+          },
+        ];
 
   return (
     <div>
@@ -38,7 +38,9 @@ export default function AboutPage() {
       <section className="border-b border-border bg-muted py-12 md:py-20">
         <div className="mx-auto max-w-[1280px] px-4 md:px-8">
           <div className="max-w-3xl space-y-4">
-            <p className="eyebrow">О компании DEPRO HOME</p>
+            <p className="eyebrow">
+              {t("О компании DEPRO HOME", "DEPRO HOME компаниясы туралы")}
+            </p>
             <h1 className="h1-editorial">{about.heroTitle}</h1>
             <p className="text-base leading-relaxed text-ink-secondary md:text-lg">
               {about.heroSubtitle}
@@ -47,72 +49,46 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Производство и история */}
-      <section className="mx-auto max-w-[1280px] px-4 py-14 md:px-8 md:py-20">
-        <FadeInSection>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-            <div className="space-y-4 lg:col-span-7">
-              <p className="eyebrow">Производство полного цикла</p>
-              <h2 className="h2-editorial">
-                Эволюция вашего сна: контроль каждого миллиметра
-              </h2>
-              <p className="whitespace-pre-line text-base leading-relaxed text-ink">
-                {about.story}
-              </p>
-              <p className="whitespace-pre-line text-base leading-relaxed text-ink-secondary">
-                {about.productionText}
-              </p>
-            </div>
-
-            <div className="space-y-4 lg:col-span-5">
-              <div className="rounded-2xl border border-border bg-surface p-6 space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-accent">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <h3 className="text-xl font-semibold text-ink">
-                  Честная гарантия и сервис
-                </h3>
-                <p className="whitespace-pre-line text-sm leading-relaxed text-ink-secondary">
-                  {about.warrantyText}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#141414] p-6 text-white space-y-3">
-                <p className="eyebrow text-[#D8B994]">Шоу-рум в Алматы</p>
-                <div className="space-y-2.5 text-sm text-white/85">
-                  <p className="flex items-start gap-2.5">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                    <span>{about.address}</span>
-                  </p>
-                  <p className="flex items-center gap-2.5">
-                    <Phone className="h-4 w-4 shrink-0 text-accent" />
-                    <a
-                      href={`tel:${about.phone.replace(/[^+\d]/g, "")}`}
-                      className="font-semibold text-white tabular-nums hover:text-accent"
-                    >
-                      {about.phone}
-                    </a>
-                  </p>
-                  <p className="flex items-center gap-2.5">
-                    <Clock className="h-4 w-4 shrink-0 text-accent" />
-                    <span>{about.workHours}</span>
+      {/* Секции в шахматном порядке */}
+      <section className="mx-auto max-w-[1280px] space-y-14 px-4 py-14 md:space-y-20 md:px-8 md:py-20">
+        {sections.map((section, idx) => {
+          const isImageLeft = idx % 2 === 1;
+          return (
+            <FadeInSection key={section.id}>
+              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+                <div
+                  className={`space-y-4 lg:col-span-6 ${
+                    isImageLeft ? "lg:order-2" : "lg:order-1"
+                  }`}
+                >
+                  {section.eyebrow && (
+                    <p className="eyebrow">{section.eyebrow}</p>
+                  )}
+                  <h2 className="h2-editorial">{section.title}</h2>
+                  <p className="whitespace-pre-line text-base leading-relaxed text-ink-secondary">
+                    {section.text}
                   </p>
                 </div>
-                <div className="pt-2">
-                  <a
-                    href={`https://wa.me/${about.whatsapp}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-ink hover:bg-muted transition-colors"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Записаться в шоу-рум</span>
-                  </a>
+
+                <div
+                  className={`lg:col-span-6 ${
+                    isImageLeft ? "lg:order-1" : "lg:order-2"
+                  }`}
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={section.image || "/hero/slide-1.jpg"}
+                      alt={section.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </FadeInSection>
+            </FadeInSection>
+          );
+        })}
       </section>
 
       {/* Материалы и технологии */}
@@ -120,36 +96,56 @@ export default function AboutPage() {
         <div className="mx-auto max-w-[1280px] px-4 md:px-8">
           <FadeInSection>
             <div className="mb-10 max-w-2xl space-y-2">
-              <p className="eyebrow">Анатомия комфорта DEPRO</p>
-              <h2 className="h2-editorial">Материалы и технологии</h2>
+              <p className="eyebrow">
+                {t("Анатомия комфорта DEPRO", "DEPRO жайлылық анатомиясы")}
+              </p>
+              <h2 className="h2-editorial">
+                {t("Материалы и технологии", "Материалдар мен технологиялар")}
+              </h2>
               <p className="text-base text-ink-secondary">
-                Сертифицированные компоненты, используемые в каталогах матрасов
-                и кроватей DEPRO коллекции 2026 года.
+                {t(
+                  "Сертифицированные компоненты, используемые в каталогах матрасов и кроватей DEPRO коллекции 2026 года.",
+                  "2026 жылғы DEPRO матрастар мен кереуеттер каталогтарында қолданылатын сертификатталған компоненттер."
+                )}
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {about.materials.map((mat) => {
-                const Icon = ICON_MAP[mat.icon] ?? Layers;
+              {about.materials.map((mat, idx) => {
+                const fallbackImage =
+                  SEED_ABOUT.materials.find((m) => m.id === mat.id)?.image ??
+                  SEED_ABOUT.materials[idx % SEED_ABOUT.materials.length]
+                    ?.image ??
+                  "/about/springs.jpg";
+                const cardImage = mat.image || fallbackImage;
+
                 return (
                   <div
                     key={mat.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-6"
+                    className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-accent">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-ink-secondary">
-                        {mat.subtitle}
-                      </span>
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={cardImage}
+                        alt={mat.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
                     </div>
-                    <h3 className="text-lg font-semibold text-ink">
-                      {mat.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-ink-secondary">
-                      {mat.description}
-                    </p>
+                    <div className="flex flex-1 flex-col gap-2.5 p-6">
+                      {mat.subtitle && (
+                        <span className="inline-flex w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-ink-secondary">
+                          {mat.subtitle}
+                        </span>
+                      )}
+                      <h3 className="text-lg font-semibold text-ink">
+                        {mat.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-ink-secondary">
+                        {mat.description}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
@@ -158,18 +154,20 @@ export default function AboutPage() {
             <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
               <div>
                 <h3 className="text-xl font-semibold text-ink">
-                  Готовы выбрать свою модель?
+                  {t("Готовы выбрать свою модель?", "Өз үлгіңізді таңдауға дайынсыз ба?")}
                 </h3>
                 <p className="mt-1 text-sm text-ink-secondary">
-                  Посмотрите характеристики и актуальные цены на все 16
-                  матрасов и 27 кроватей в каталоге.
+                  {t(
+                    "Посмотрите характеристики и актуальные цены на все 16 матрасов и 27 кроватей в каталоге.",
+                    "Каталогтағы барлық 16 матрас пен 27 кереуеттің сипаттамалары мен өзекті бағаларын қараңыз."
+                  )}
                 </p>
               </div>
               <Link
                 href="/catalog"
                 className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover sm:w-auto"
               >
-                Перейти в каталог
+                {t("Перейти в каталог", "Каталогқа өту")}
               </Link>
             </div>
           </FadeInSection>

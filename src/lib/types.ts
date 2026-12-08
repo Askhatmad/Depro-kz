@@ -1,3 +1,5 @@
+export type Locale = "ru" | "kz";
+
 export type CategoryId =
   | "mattresses"
   | "beds"
@@ -6,11 +8,19 @@ export type CategoryId =
   | "tables"
   | "textiles";
 
+export type MattressSegment = "comfort" | "elite" | "luxe";
+export type SofaType = "straight" | "modular" | "corner";
+export type BedStyle = "classic" | "puffy" | "designer";
+export type BedSizeType = "single" | "semi" | "double";
+
 export interface CategoryMeta {
   id: CategoryId;
   name: string;
+  nameKz: string;
   shortName: string;
+  shortNameKz: string;
   description: string;
+  descriptionKz: string;
   image: string;
 }
 
@@ -30,6 +40,10 @@ export interface Product {
   name: string;
   slug: string;
   category: CategoryId;
+  segment?: MattressSegment;
+  sofaType?: SofaType;
+  bedStyle?: BedStyle;
+  bedSizeTypes?: BedSizeType[];
   description: string;
   price: number;
   oldPrice?: number;
@@ -43,6 +57,13 @@ export interface Product {
   createdAt: string;
 }
 
+export interface CartItem {
+  key: string;
+  productId: string;
+  sizeLabel?: string;
+  quantity: number;
+}
+
 export interface HeroSlide {
   id: string;
   image: string;
@@ -53,12 +74,34 @@ export interface HeroSlide {
   order: number;
 }
 
+export interface BlogHeadingBlock {
+  id: string;
+  type: "heading";
+  text: string;
+}
+
+export interface BlogTextBlock {
+  id: string;
+  type: "text";
+  text: string;
+}
+
+export interface BlogImageBlock {
+  id: string;
+  type: "image";
+  url: string;
+  caption?: string;
+}
+
+export type BlogBlock = BlogHeadingBlock | BlogTextBlock | BlogImageBlock;
+
 export interface BlogPost {
   id: string;
   slug: string;
   title: string;
   excerpt: string;
   content: string;
+  blocks?: BlogBlock[];
   metaTitle: string;
   metaDescription: string;
   image: string;
@@ -80,6 +123,7 @@ export interface GalleryItem {
   title: string;
   category: string;
   image: string;
+  images?: string[];
   description?: string;
 }
 
@@ -88,7 +132,16 @@ export interface MaterialTech {
   title: string;
   subtitle: string;
   description: string;
-  icon: string;
+  image?: string;
+  icon?: string;
+}
+
+export interface AboutSection {
+  id: string;
+  eyebrow?: string;
+  title: string;
+  text: string;
+  image: string;
 }
 
 export interface AboutContent {
@@ -102,6 +155,7 @@ export interface AboutContent {
   whatsapp: string;
   instagram: string;
   workHours: string;
+  sections?: AboutSection[];
   materials: MaterialTech[];
 }
 

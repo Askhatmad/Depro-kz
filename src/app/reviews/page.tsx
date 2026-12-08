@@ -1,12 +1,14 @@
 "use client";
 
 import { Star } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 import { SEED_REVIEWS } from "@/lib/seed";
 import { getReviews } from "@/lib/store";
 import { useStoreData } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 export default function ReviewsPage() {
+  const { locale, t } = useLanguage();
   const [reviews] = useStoreData(getReviews, SEED_REVIEWS);
 
   const average =
@@ -20,11 +22,15 @@ export default function ReviewsPage() {
     <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-8 md:py-16">
       <div className="mb-10 flex flex-col justify-between gap-6 border-b border-border pb-8 sm:flex-row sm:items-end">
         <div className="space-y-3">
-          <p className="eyebrow">Доверие клиентов</p>
-          <h1 className="h1-editorial">Отзывы о DEPRO HOME</h1>
+          <p className="eyebrow">{t("Доверие клиентов", "Клиенттер сенімі")}</p>
+          <h1 className="h1-editorial">
+            {t("Отзывы о DEPRO HOME", "DEPRO HOME туралы пікірлер")}
+          </h1>
           <p className="max-w-2xl text-base text-ink-secondary">
-            Реальные впечатления покупателей из Алматы, Астаны, Шымкента и
-            других городов Казахстана.
+            {t(
+              "Реальные впечатления покупателей из Алматы, Астаны, Шымкента и других городов Казахстана.",
+              "Алматы, Астана, Шымкент және Қазақстанның басқа қалаларындағы сатып алушылардың шынайы әсерлері."
+            )}
           </p>
         </div>
 
@@ -39,7 +45,10 @@ export default function ReviewsPage() {
               ))}
             </div>
             <p className="text-xs text-ink-secondary tabular-nums">
-              На основе {reviews.length} отзывов
+              {t(
+                `На основе ${reviews.length} отзывов`,
+                `${reviews.length} пікір негізінде`
+              )}
             </p>
           </div>
         </div>
@@ -66,7 +75,7 @@ export default function ReviewsPage() {
                   ))}
                 </div>
                 <span className="text-xs text-ink-secondary">
-                  {formatDateRu(review.date)}
+                  {formatDateRu(review.date, locale)}
                 </span>
               </div>
               <p className="text-base leading-relaxed text-ink">

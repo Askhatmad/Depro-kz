@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface ProductGalleryProps {
   images: string[];
@@ -9,6 +10,7 @@ interface ProductGalleryProps {
 }
 
 export function ProductGallery({ images, productName }: ProductGalleryProps) {
+  const { t } = useLanguage();
   const validImages = images.length > 0 ? images : ["/brand/logo-black.png"];
   const [active, setActive] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -66,7 +68,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           type="button"
           onClick={() => setLightboxOpen(true)}
           className="flex h-full w-full cursor-zoom-in items-center justify-center"
-          aria-label="Увеличить изображение"
+          aria-label={t("Увеличить изображение", "Суретті үлкейту")}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -81,7 +83,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <button
               type="button"
               onClick={goPrev}
-              aria-label="Предыдущее фото"
+              aria-label={t("Предыдущее фото", "Алдыңғы фото")}
               className="absolute left-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-ink transition-colors hover:bg-surface"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -89,7 +91,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <button
               type="button"
               onClick={goNext}
-              aria-label="Следующее фото"
+              aria-label={t("Следующее фото", "Келесі фото")}
               className="absolute right-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-ink transition-colors hover:bg-surface"
             >
               <ChevronRight className="h-5 w-5" />
@@ -100,7 +102,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          aria-label="Открыть в полном размере"
+          aria-label={t("Открыть в полном размере", "Толық өлшемде ашу")}
           className="absolute bottom-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface/90 text-ink transition-colors hover:bg-surface"
         >
           <ZoomIn className="h-4 w-4" />
@@ -152,12 +154,16 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 {zoomed ? (
                   <>
                     <ZoomOut className="h-4 w-4" />
-                    <span className="hidden sm:inline">Обычный размер</span>
+                    <span className="hidden sm:inline">
+                      {t("Обычный размер", "Қалыпты өлшем")}
+                    </span>
                   </>
                 ) : (
                   <>
                     <ZoomIn className="h-4 w-4" />
-                    <span className="hidden sm:inline">Приблизить</span>
+                    <span className="hidden sm:inline">
+                      {t("Приблизить", "Жақындату")}
+                    </span>
                   </>
                 )}
               </button>
@@ -167,7 +173,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                   setLightboxOpen(false);
                   setZoomed(false);
                 }}
-                aria-label="Закрыть просмотр"
+                aria-label={t("Закрыть просмотр", "Қарауды жабу")}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
               >
                 <X className="h-5 w-5" />
@@ -206,7 +212,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 <button
                   type="button"
                   onClick={goPrev}
-                  aria-label="Предыдущее фото"
+                  aria-label={t("Предыдущее фото", "Алдыңғы фото")}
                   className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white hover:bg-black/80"
                 >
                   <ChevronLeft className="h-6 w-6" />
@@ -214,7 +220,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 <button
                   type="button"
                   onClick={goNext}
-                  aria-label="Следующее фото"
+                  aria-label={t("Следующее фото", "Келесі фото")}
                   className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white hover:bg-black/80"
                 >
                   <ChevronRight className="h-6 w-6" />

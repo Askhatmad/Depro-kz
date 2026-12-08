@@ -1,52 +1,88 @@
-import { CategoryId, CategoryMeta } from "./types";
+import {
+  BedSizeType,
+  BedStyle,
+  BlogBlock,
+  CategoryId,
+  CategoryMeta,
+  GalleryItem,
+  Locale,
+  MattressSegment,
+  Product,
+  ProductSpec,
+  SofaType,
+} from "./types";
 
 export const CATEGORIES: CategoryMeta[] = [
   {
     id: "mattresses",
     name: "Ортопедические матрасы",
+    nameKz: "Ортопедиялық матрастар",
     shortName: "Матрасы",
+    shortNameKz: "Матрастар",
     description:
       "Пружинные и беспружинные модели собственного производства DEPRO в Алматы — от базовых до премиального уровня EuroTop.",
-    image: "/products/luxe-grand/1.jpg",
+    descriptionKz:
+      "Алматыдағы DEPRO өндірісінің серіппелі және серіппесіз үлгілері — базалықтан премиум EuroTop деңгейіне дейін.",
+    image: "/categories/mattresses.jpg",
   },
   {
     id: "beds",
     name: "Кровати",
+    nameKz: "Кереуеттер",
     shortName: "Кровати",
+    shortNameKz: "Кереуеттер",
     description:
       "Каркасы из натурального бруса и берёзовой фанеры, полная круговая обшивка и ткани бизнес- и премиум-класса.",
-    image: "/products/kvadro/1.png",
+    descriptionKz:
+      "Табиғи брус пен қайың фанерінен жасалған қаңқа, толық айналмалы қаптама және бизнес пен премиум санаттағы маталар.",
+    image: "/categories/beds.png",
   },
   {
     id: "sofas",
     name: "Диваны",
+    nameKz: "Дивандар",
     shortName: "Диваны",
+    shortNameKz: "Дивандар",
     description:
-      "Модульные и прямые диваны в спокойной палитре с ортопедической посадкой для гостиной и отельных пространств.",
+      "Модульные, прямые и угловые диваны в спокойной палитре с ортопедической посадкой для гостиной и отельных пространств.",
+    descriptionKz:
+      "Қонақ бөлме мен қонақүй кеңістіктеріне арналған ортопедиялық отырысы бар модульді, тік және бұрышты дивандар.",
     image: "https://picsum.photos/seed/depro-sofa-1/800/800",
   },
   {
     id: "armchairs",
     name: "Кресла",
+    nameKz: "Креслолар",
     shortName: "Кресла",
+    shortNameKz: "Креслолар",
     description:
       "Акцентные кресла для чтения и зоны отдыха в букле, велюре и текстурной рогожке.",
+    descriptionKz:
+      "Букле, велюр және текстуралы рогожкамен қапталған демалыс аймағына арналған акценттік креслолар.",
     image: "https://picsum.photos/seed/depro-chair-1/800/800",
   },
   {
     id: "tables",
     name: "Столы и стулья",
+    nameKz: "Үстелдер мен орындықтар",
     shortName: "Столы и стулья",
+    shortNameKz: "Үстелдер",
     description:
       "Обеденные группы, журнальные и прикроватные столики из натурального шпона, массива и матового металла.",
+    descriptionKz:
+      "Табиғи шпон, массив және күңгірт металдан жасалған асхана топтары, журнал және кереует жанындағы үстелшелер.",
     image: "https://picsum.photos/seed/depro-table-1/800/800",
   },
   {
     id: "textiles",
     name: "Домашний текстиль",
+    nameKz: "Үй тоқымасы",
     shortName: "Текстиль",
+    shortNameKz: "Тоқыма",
     description:
       "Защитные наматрасники, ортопедические подушки, сатиновое постельное бельё и пледы.",
+    descriptionKz:
+      "Қорғаныш тысқаптар, ортопедиялық жастықтар, сатин төсек-орын жабдықтары және пледтер.",
     image: "https://picsum.photos/seed/depro-textile-1/800/800",
   },
 ];
@@ -55,8 +91,170 @@ export function getCategoryMeta(id: string): CategoryMeta | undefined {
   return CATEGORIES.find((c) => c.id === id);
 }
 
-export function getCategoryName(id: CategoryId): string {
-  return CATEGORIES.find((c) => c.id === id)?.name ?? id;
+export function getCategoryName(
+  id: CategoryId,
+  locale: Locale = "ru",
+  short = false
+): string {
+  const cat = CATEGORIES.find((c) => c.id === id);
+  if (!cat) return id;
+  if (locale === "kz") return short ? cat.shortNameKz : cat.nameKz;
+  return short ? cat.shortName : cat.name;
+}
+
+export function getCategoryDescription(
+  meta: CategoryMeta,
+  locale: Locale = "ru"
+): string {
+  return locale === "kz" ? meta.descriptionKz : meta.description;
+}
+
+/** Derive mattress segment with fallback for legacy localStorage products */
+export function getMattressSegment(
+  product: Product
+): MattressSegment | undefined {
+  if (product.category !== "mattresses") return undefined;
+  if (product.segment) return product.segment;
+  const hay = `${product.slug} ${product.name}`.toLowerCase();
+  if (hay.includes("luxe")) return "luxe";
+  if (hay.includes("elite")) return "elite";
+  return "comfort";
+}
+
+/** Derive sofa subtype with fallback for legacy localStorage products */
+export function getSofaType(product: Product): SofaType | undefined {
+  if (product.category !== "sofas") return undefined;
+  if (product.sofaType) return product.sofaType;
+  const hay = `${product.name} ${product.description}`.toLowerCase();
+  if (hay.includes("углов")) return "corner";
+  if (hay.includes("модул")) return "modular";
+  return "straight";
+}
+
+const PUFFY_BED_SLUGS = new Set([
+  "leron",
+  "laguna",
+  "bella",
+  "nuvolla",
+  "soffichi",
+  "lumi",
+  "radzhio",
+]);
+
+const DESIGNER_BED_SLUGS = new Set([
+  "aura",
+  "dyuna",
+  "montsa",
+  "duet",
+  "luno",
+  "verona",
+  "siena",
+  "rimini",
+  "lukano",
+  "mantuya",
+  "tesla",
+]);
+
+/** Derive bed style with fallback for legacy localStorage products */
+export function getBedStyle(product: Product): BedStyle | undefined {
+  if (product.category !== "beds") return undefined;
+  if (product.bedStyle) return product.bedStyle;
+  if (PUFFY_BED_SLUGS.has(product.slug)) return "puffy";
+  if (DESIGNER_BED_SLUGS.has(product.slug)) return "designer";
+  const hay = `${product.name} ${product.description}`.toLowerCase();
+  if (hay.includes("дут") || hay.includes("объёмн") || hay.includes("пухл")) {
+    return "puffy";
+  }
+  if (hay.includes("дизайн") || hay.includes("асимметр") || hay.includes("арт")) {
+    return "designer";
+  }
+  return "classic";
+}
+
+/** Derive bed size types (single, semi, double) from product or sizes */
+export function getBedSizeTypes(product: Product): BedSizeType[] {
+  if (product.category !== "beds") return [];
+  if (product.bedSizeTypes && product.bedSizeTypes.length > 0) {
+    return product.bedSizeTypes;
+  }
+  const types = new Set<BedSizeType>();
+  const labels = (product.sizes ?? []).map((s) => s.label).join(" ");
+  if (/90|100|120/.test(labels)) types.add("single");
+  if (/140/.test(labels)) types.add("semi");
+  if (/160|180|200/.test(labels)) types.add("double");
+  if (types.size === 0) types.add("double");
+  return Array.from(types);
+}
+
+/** Extract concise specs for compact product cards (4 key specs for mattresses) */
+export function getProductCardSpecs(product: Product): ProductSpec[] {
+  if (product.category !== "mattresses") {
+    return product.specs.slice(0, 3);
+  }
+
+  const findSpec = (needles: string[]) =>
+    product.specs.find((s) =>
+      needles.some((n) => s.key.toLowerCase().includes(n))
+    );
+
+  const height = findSpec(["высот"]);
+  const load = findSpec(["нагруз"]);
+  const firmness = findSpec(["жёстк", "жестк"]);
+  const springs = findSpec(["пружин", "основ"]);
+
+  const ordered: ProductSpec[] = [];
+  if (height) {
+    ordered.push({ key: "Высота", value: height.value });
+  }
+  if (load) {
+    ordered.push({
+      key: "Нагрузка",
+      value: load.value.replace(/\s*на\s*спальное\s*место/i, " / место"),
+    });
+  }
+  if (firmness) {
+    ordered.push({ key: "Жёсткость", value: firmness.value });
+  }
+  if (springs) {
+    const isSpringless = springs.key.toLowerCase().includes("основ");
+    ordered.push({
+      key: isSpringless ? "Основа" : "Пружины",
+      value: springs.value.replace(/\s*на\s*1\s*место/i, ""),
+    });
+  }
+
+  if (ordered.length > 0) return ordered;
+  return product.specs.slice(0, 4);
+}
+
+/** Return all photos for a gallery item with backwards-compatible fallback */
+export function getGalleryImages(item: GalleryItem): string[] {
+  if (item.images && item.images.length > 0) {
+    return item.images.filter(Boolean);
+  }
+  return item.image ? [item.image] : [];
+}
+
+/** Convert legacy plain-text article content into editable blocks */
+export function blogContentToBlocks(content: string): BlogBlock[] {
+  return content
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((text, idx) => ({
+      id: `blk-${idx}-${Date.now()}`,
+      type: "text" as const,
+      text,
+    }));
+}
+
+/** Serialize text/heading blocks back to plain text for fallback/search */
+export function blogBlocksToContent(blocks: BlogBlock[]): string {
+  return blocks
+    .filter((b): b is Extract<BlogBlock, { text: string }> => b.type !== "image")
+    .map((b) => b.text.trim())
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /** Format integer price in Kazakhstani Tenge: e.g. "149 990 ₸" */
@@ -134,10 +332,10 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function formatDateRu(isoDate: string): string {
+export function formatDateRu(isoDate: string, locale: Locale = "ru"): string {
   const d = new Date(isoDate);
   if (Number.isNaN(d.getTime())) return isoDate;
-  return d.toLocaleDateString("ru-RU", {
+  return d.toLocaleDateString(locale === "kz" ? "kk-KZ" : "ru-RU", {
     day: "numeric",
     month: "long",
     year: "numeric",

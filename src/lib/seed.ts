@@ -1,5 +1,7 @@
 import {
   AboutContent,
+  BedSizeType,
+  BedStyle,
   BlogPost,
   GalleryItem,
   HeroSlide,
@@ -84,6 +86,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас Comfort START",
     slug: "comfort-start",
     category: "mattresses",
+    segment: "comfort",
     description:
       "Двусторонний ортопедический матрас с эффектом «Зима — Лето»: мягкая сторона с пеной Orto Foam согревает, а упругая сторона с кокосовой койрой обеспечивает стабильную поддержку. Отличный выбор для ежедневного сна и детской комнаты.",
     price: 54000,
@@ -109,6 +112,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас Comfort BALANCE",
     slug: "comfort-balance",
     category: "mattresses",
+    segment: "comfort",
     description:
       "Эталонная модель со сбалансированной средней жёсткостью с обеих сторон. Симметричное сочетание кокосовой койры и пены Orto Foam дарит одинаковый комфорт после каждого переворачивания.",
     price: 63000,
@@ -135,6 +139,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас Comfort OPTIMAL",
     slug: "comfort-optimal",
     category: "mattresses",
+    segment: "comfort",
     description:
       "Двусторонняя модель с усиленным еврокаркасом ПВВ 60 плотности: средняя сторона бережно расслабляет мышцы, а жёсткая с 2 см кокоса надёжно выравнивает позвоночник.",
     price: 72000,
@@ -160,6 +165,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас Comfort HARD",
     slug: "comfort-hard",
     category: "mattresses",
+    segment: "comfort",
     description:
       "Бескомпромиссно жёсткий матрас с плитами натуральной кокосовой койры по 3 см с каждой стороны. Снимает гипертонус мышц спины и исключает провисание поясницы.",
     price: 82000,
@@ -184,6 +190,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас Comfort ORTO FLEX",
     slug: "comfort-orto-flex",
     category: "mattresses",
+    segment: "comfort",
     description:
       "Компактный беспружинный матрас высотой 18 см на монолитной плите Orto Foam 16 см. Идеально подходит для детских, подростковых и двухъярусных кроватей с невысокими бортиками.",
     price: 58000,
@@ -208,6 +215,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас ELITE CLIMA DUAL",
     slug: "elite-clima-dual",
     category: "mattresses",
+    segment: "elite",
     description:
       "Премиальный климат-контроль круглый год: сторона с перфорированным натуральным латексом согревает зимой, а дышащий кокос отводит лишнее тепло летом. Бурлет выполнен из бархатистого велюра.",
     price: 89550,
@@ -233,6 +241,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас ELITE STRONG",
     slug: "elite-strong",
     category: "mattresses",
+    segment: "elite",
     description:
       "Усиленный мультипакет Multi Pocket (1024 пружины на спальное место) в дуэте с натуральным латексом и двойным кокосом. Выдерживает повышенные нагрузки до 140 кг без потери анатомичности.",
     price: 99300,
@@ -257,6 +266,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас ELITE MEMORY GRAND",
     slug: "elite-memory-grand",
     category: "mattresses",
+    segment: "elite",
     description:
       "Впечатляющая высота 28 см и слой пены Memory Foam 4 см с эффектом памяти для невесомого сна без давления на суставы. Обратная сторона с двойным кокосом обеспечивает твёрдую опору.",
     price: 107100,
@@ -281,6 +291,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас ELITE DREAM",
     slug: "elite-dream",
     category: "mattresses",
+    segment: "elite",
     description:
       "Флагман линейки Elite: 1024 микропружины Multi Pocket, 3 см перфорированного латекса и 4 см пены Terra Foam 32 плотности. Выдерживает нагрузку до 160 кг на спальное место.",
     price: 111900,
@@ -305,6 +316,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас ELITE RELAX",
     slug: "elite-relax",
     category: "mattresses",
+    segment: "elite",
     description:
       "Высокий беспружинный матрас 28 см на монолите Orto Foam 20 см. Сочетает тишину беспружинной конструкции с благородной упругостью натурального латекса и кокосовой койры.",
     price: 94920,
@@ -329,6 +341,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас LUXE MONOLIT",
     slug: "luxe-monolit",
     category: "mattresses",
+    segment: "luxe",
     description:
       "Односторонний премиальный EuroTop высотой 30 см с мощной 5-сантиметровой плитой кокосовой койры. Создан для ценителей по-настоящему твёрдой ортопедической поверхности и отельного комфорта без переворачивания.",
     price: 134250,
@@ -353,6 +366,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас LUXE FAVORITE",
     slug: "luxe-favorite",
     category: "mattresses",
+    segment: "luxe",
     description:
       "Уровень пятизвёздочного отеля: пышная стёжка Royal Touch 4 см, натуральный латекс и 3 см кокосовой койры на усиленном пружинном блоке 18 см. Эталонная средняя жёсткость без необходимости переворачивания.",
     price: 143250,
@@ -377,6 +391,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас LUXE DIAMOND",
     slug: "luxe-diamond",
     category: "mattresses",
+    segment: "luxe",
     description:
       "Роскошный мягкий EuroTop с тандемом Memory Foam 4 см и натурального латекса 2 см. Мгновенно снимает мышечные зажимы, дарит ощущение погружения в облако и держит линию позвоночника ровной.",
     price: 147750,
@@ -401,6 +416,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас LUXE PRIME",
     slug: "luxe-prime",
     category: "mattresses",
+    segment: "luxe",
     description:
       "Максимальная глубина комфорта: 8 см анатомических пен (Memory Foam 4 см + Terra Foam 4 см), 1024 независимых пружин Multi Pocket и королевская стёжка Royal Touch 400 г/м².",
     price: 168600,
@@ -425,6 +441,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас LUXE GRAND",
     slug: "luxe-grand",
     category: "mattresses",
+    segment: "luxe",
     description:
       "Ювелирная точечная поддержка на экстра-плотном блоке Micro Pocket 2000 пружин в связке с 7 см элитных слоёв натурального латекса и пены Terra Foam. Полное гашение колебаний для сна вдвоём.",
     price: 120300,
@@ -450,6 +467,7 @@ const MATTRESS_PRODUCTS: Product[] = [
     name: "Матрас LUXE HARMONY",
     slug: "luxe-harmony",
     category: "mattresses",
+    segment: "luxe",
     description:
       "Уникальный двухзонный беспружинный матрас для пар: одна половина выполнена со средней жёсткостью на латексе и кокосе, вторая — с мягкой обволакивающей пеной Memory Foam.",
     price: 134100,
@@ -479,6 +497,8 @@ interface BedSeedSpec {
   prices: [number, number, number];
   isBestseller?: boolean;
   oldPriceRatio?: number;
+  bedStyle?: BedStyle;
+  bedSizeTypes?: BedSizeType[];
 }
 
 const BED_DEFS: BedSeedSpec[] = [
@@ -490,6 +510,8 @@ const BED_DEFS: BedSeedSpec[] = [
     prices: [280000, 294000, 308000],
     isBestseller: true,
     oldPriceRatio: 1.1,
+    bedStyle: "classic",
+    bedSizeTypes: ["single", "semi", "double"],
   },
   {
     slug: "lineya",
@@ -497,6 +519,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Высокое изголовье и царги разделены на аккуратные вертикальные секции, создавая чёткий ритмичный рисунок. Строгие линии подчёркивают современный элегантный силуэт.",
     prices: [280000, 294000, 308000],
+    bedStyle: "classic",
+    bedSizeTypes: ["single", "semi", "double"],
   },
   {
     slug: "ardi",
@@ -504,6 +528,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Прямоугольное изголовье со скруглёнными углами дополнено объёмной центральной вставкой контрастного оттенка. Выразительное обрамление для современной спальни.",
     prices: [280000, 294000, 308000],
+    bedStyle: "classic",
+    bedSizeTypes: ["single", "semi", "double"],
   },
   {
     slug: "skandi",
@@ -512,6 +538,8 @@ const BED_DEFS: BedSeedSpec[] = [
       "Прямое лаконичное изголовье со скруглёнными углами и контрастным кантом создаёт лёгкий, сбалансированный образ в эстетике скандинавского минимализма.",
     prices: [280000, 294000, 308000],
     isBestseller: true,
+    bedStyle: "classic",
+    bedSizeTypes: ["single", "semi", "double"],
   },
   {
     slug: "mia",
@@ -519,6 +547,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Высокое изголовье с чёткими боковыми крыльями и сдержанными линиями образует основательный, уверенный силуэт современного минимализма.",
     prices: [280000, 294000, 308000],
+    bedStyle: "classic",
+    bedSizeTypes: ["semi", "double"],
   },
   {
     slug: "mira",
@@ -526,6 +556,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Разделённое на две секции изголовье с деликатным наклоном назад для комфортного чтения и аккуратными боковыми крыльями.",
     prices: [280000, 294000, 308000],
+    bedStyle: "classic",
+    bedSizeTypes: ["semi", "double"],
   },
   {
     slug: "tessa",
@@ -533,6 +565,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Изящное изголовье трапециевидной формы плавно расширяется книзу, создавая устойчивый и сдержанный силуэт в паре с плотными царгами.",
     prices: [280000, 294000, 308000],
+    bedStyle: "classic",
+    bedSizeTypes: ["single", "semi", "double"],
   },
   {
     slug: "aura",
@@ -540,6 +574,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Эффектное изголовье и царги с расходящимися под углом секциями создают динамичный радиальный узор и запоминающийся архитектурный акцент.",
     prices: [280000, 294000, 308000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "orion",
@@ -549,6 +585,8 @@ const BED_DEFS: BedSeedSpec[] = [
     prices: [280000, 294000, 308000],
     isBestseller: true,
     oldPriceRatio: 1.1,
+    bedStyle: "classic",
+    bedSizeTypes: ["single", "semi", "double"],
   },
   {
     slug: "leron",
@@ -556,6 +594,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Изголовье с мягким скруглённым верхом и массивные объёмные царги задают расслабленную атмосферу и подчёркивают монолитность конструкции.",
     prices: [322000, 336000, 350000],
+    bedStyle: "puffy",
+    bedSizeTypes: ["semi", "double"],
   },
   {
     slug: "dyuna",
@@ -563,6 +603,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Фигурное изголовье с изящным волнообразным изгибом верха и мягкими боковыми крыльями в сочетании с низкими объёмными царгами.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "montsa",
@@ -570,6 +612,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Изогнутое высокое изголовье с мягкими боковыми крыльями создаёт уютное уединённое пространство, уравновешенное строгой геометрией царг.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "duet",
@@ -577,6 +621,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Двойное раздельное изголовье с чётким тёмным контуром и мягкими светлыми вставками задаёт выразительный ритм и графичный характер.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "matera",
@@ -584,6 +630,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Сдержанное высокое изголовье из двух раздельных секций и прямоугольные объёмные царги для ценителей спокойной современной классики.",
     prices: [322000, 336000, 350000],
+    bedStyle: "classic",
+    bedSizeTypes: ["semi", "double"],
   },
   {
     slug: "laguna",
@@ -591,6 +639,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Монолитное изголовье мягкой скруглённой формы и плавные обволакивающие линии царг создают ощущение абсолютного отельного уюта.",
     prices: [322000, 336000, 350000],
+    bedStyle: "puffy",
+    bedSizeTypes: ["semi", "double"],
   },
   {
     slug: "bella",
@@ -598,6 +648,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Глубокое изголовье и массивные царги с вертикальной утяжкой образуют единый скульптурный рельефный контур со смягчёнными углами.",
     prices: [322000, 336000, 350000],
+    bedStyle: "puffy",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "luno",
@@ -605,6 +657,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Асимметричное изголовье с высокой мягкой секцией с одной стороны и скруглённый объём царг превращают кровать в современный арт-объект.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "lumi",
@@ -612,6 +666,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Изогнутое в стиле контемпорари изголовье с объёмным кантом и ультрамягкими закруглёнными царгами для спокойной современной спальни.",
     prices: [322000, 336000, 350000],
+    bedStyle: "puffy",
+    bedSizeTypes: ["semi", "double"],
   },
   {
     slug: "nuvolla",
@@ -620,6 +676,8 @@ const BED_DEFS: BedSeedSpec[] = [
       "Высокое изголовье и массивные царги, разделённые на ритмичные объёмные секции, создают лёгкий, «парящий» и воздушный силуэт.",
     prices: [322000, 336000, 350000],
     isBestseller: true,
+    bedStyle: "puffy",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "soffichi",
@@ -627,6 +685,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Гармоничное деление мягких секций на изголовье и царгах придаёт модели выразительный рельеф, мягкость и ощущение уюта.",
     prices: [322000, 336000, 350000],
+    bedStyle: "puffy",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "verona",
@@ -634,6 +694,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Фигурное изголовье с изысканным плавным изгибом и контрастным кантом подчёркивает благородный неоклассический характер спальни.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "siena",
@@ -641,6 +703,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Высокое арочное изголовье с вертикальной внутренней вставкой и контрастным обрамлением на строгих геометричных царгах.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "rimini",
@@ -648,6 +712,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Фигурное изголовье с плавными волнами и контрастным кантом задаёт изящный ритм и сдержанную элегантность.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "lukano",
@@ -655,6 +721,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Высокое изголовье и изножье с расходящимися лучами образуют эффектный геометрический узор в стиле арт-деко.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "mantuya",
@@ -662,6 +730,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Широкое двойное изголовье с объёмным контуром создаёт чувство защищённости и масштаба в просторной спальне.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "tesla",
@@ -669,6 +739,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Глубокое полукруглое изголовье с мягкими крыльями уютно охватывает спальное место, оставляя аккуратные зоны для прикроватных тумб.",
     prices: [322000, 336000, 350000],
+    bedStyle: "designer",
+    bedSizeTypes: ["double"],
   },
   {
     slug: "radzhio",
@@ -676,6 +748,8 @@ const BED_DEFS: BedSeedSpec[] = [
     description:
       "Выразительное двойное изголовье с мягкими скруглёнными подушками и объёмными формами царг в современном ритме.",
     prices: [322000, 336000, 350000],
+    bedStyle: "puffy",
+    bedSizeTypes: ["double"],
   },
 ];
 
@@ -689,6 +763,8 @@ const BED_PRODUCTS: Product[] = BED_DEFS.map((b, i) => {
     name: b.name,
     slug: b.slug,
     category: "beds",
+    bedStyle: b.bedStyle,
+    bedSizeTypes: b.bedSizeTypes,
     description: b.description,
     price: p160,
     oldPrice,
@@ -713,6 +789,7 @@ const DEMO_PRODUCTS: Product[] = [
     name: "Диван прямой ОСЛО",
     slug: "divan-oslo",
     category: "sofas",
+    sofaType: "straight",
     description:
       "Спокойный прямой диван в износостойком микровелюре с глубокой посадкой и ортопедическим блоком на каждый день.",
     price: 389000, // DEMO PRICE
@@ -737,6 +814,7 @@ const DEMO_PRODUCTS: Product[] = [
     name: "Модульный диван БЕРГАМО",
     slug: "divan-bergamo",
     category: "sofas",
+    sofaType: "modular",
     description:
       "Низкая архитектурная посадка и скруглённые модули, которые легко адаптируются под планировку просторной гостиной.",
     price: 540000, // DEMO PRICE
@@ -756,6 +834,7 @@ const DEMO_PRODUCTS: Product[] = [
     name: "Диван КОМО на высоких опорах",
     slug: "divan-komo",
     category: "sofas",
+    sofaType: "straight",
     description:
       "Лёгкий силуэт на металлических опорах 14 см — под диваном свободно проходит робот-пылесос, а рогожка устойчива к зацепкам.",
     price: 345000, // DEMO PRICE
@@ -769,6 +848,26 @@ const DEMO_PRODUCTS: Product[] = [
     isBestseller: false,
     isDemo: true,
     createdAt: "2026-03-03T10:00:00Z",
+  },
+  {
+    id: "d-sofa-milan",
+    name: "Угловой диван МИЛАН с оттоманкой",
+    slug: "divan-milan",
+    category: "sofas",
+    sofaType: "corner",
+    description:
+      "Просторный угловой диван с вместительным бельевым ящиком, ортопедическим спальным местом и бархатистым велюром.",
+    price: 465000, // DEMO PRICE
+    specs: [
+      { key: "Габариты", value: "285 × 170 × 85 см" },
+      { key: "Механизм", value: "Дельфин, универсальный угол" },
+      { key: "Обивка", value: "Велюр антикоготь" },
+    ],
+    images: ["https://picsum.photos/seed/depro-sofa-4/800/800"],
+    inStock: true,
+    isBestseller: false,
+    isDemo: true,
+    createdAt: "2026-03-03T12:00:00Z",
   },
   // Кресла
   {
@@ -1135,6 +1234,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Спальня в ЖК Esentai City — кровать КВАДРО",
     category: "Кровати",
     image: "/products/kvadro/1.png",
+    images: ["/products/kvadro/1.png", "/products/kvadro/2.png"],
     description: "Обивка глубокий синий велюр, размер 180×200 см с подъёмным механизмом.",
   },
   {
@@ -1142,6 +1242,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Мастер-спальня в Алматы — кровать ОРИОН",
     category: "Кровати",
     image: "/products/orion/1.png",
+    images: ["/products/orion/1.png", "/products/orion/2.png"],
     description: "Неоклассическое арочное изголовье в светлом букле, опоры 12 см под робот-пылесос.",
   },
   {
@@ -1149,6 +1250,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Проект «Тихий отель» — матрас LUXE GRAND",
     category: "Матрасы",
     image: "/products/luxe-grand/6.jpg",
+    images: ["/products/luxe-grand/6.jpg", "/products/luxe-grand/2.jpg", "/products/luxe-grand/4.jpg"],
     description: "Односторонний EuroTop высотой 30 см на микропружинах Micro Pocket 2000.",
   },
   {
@@ -1156,6 +1258,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Скандинавская спальня — кровать СКАНДИ",
     category: "Кровати",
     image: "/products/skandi/1.png",
+    images: ["/products/skandi/1.png", "/products/skandi/2.png"],
     description: "Контрастный кант и плотная рогожка, 160×200 см.",
   },
   {
@@ -1163,6 +1266,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Интерьер с кроватью НУВОЛЛА",
     category: "Кровати",
     image: "/products/nuvolla/1.png",
+    images: ["/products/nuvolla/1.png", "/products/nuvolla/2.png"],
     description: "Воздушные объёмные секции в молочном велюре.",
   },
   {
@@ -1170,6 +1274,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Семейная спальня — матрас LUXE HARMONY",
     category: "Матрасы",
     image: "/products/luxe-harmony/6.jpg",
+    images: ["/products/luxe-harmony/6.jpg", "/products/luxe-harmony/2.jpg"],
     description: "Индивидуальная жёсткость для каждого партнёра без стыка посередине.",
   },
   {
@@ -1177,6 +1282,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Арт-деко проект — кровать ЛУКАНО",
     category: "Кровати",
     image: "/products/lukano/1.png",
+    images: ["/products/lukano/1.png", "/products/lukano/2.png"],
     description: "Лучевая геометрия изголовья и изножья в оттенке шампань.",
   },
   {
@@ -1184,6 +1290,7 @@ export const SEED_GALLERY: GalleryItem[] = [
     title: "Гостевая спальня — матрас ELITE CLIMA DUAL",
     category: "Матрасы",
     image: "/products/elite-clima-dual/6.jpg",
+    images: ["/products/elite-clima-dual/6.jpg", "/products/elite-clima-dual/2.jpg"],
     description: "Эффект «Зима — Лето» и велюровый бурлет.",
   },
 ];
@@ -1203,6 +1310,22 @@ export const SEED_ABOUT: AboutContent = {
   whatsapp: "77086991005",
   instagram: "https://instagram.com/depro.home",
   workHours: "Ежедневно с 10:00 до 19:00",
+  sections: [
+    {
+      id: "sec-production",
+      eyebrow: "Производство полного цикла",
+      title: "Эволюция вашего сна: контроль каждого миллиметра",
+      text: "Мы не собираем мебель на один сезон. За каждым матрасом и кроватью DEPRO стоят собственные производственные мощности в Алматы и ручной контроль каждого этапа — от навивки пружинной проволоки и сборки независимых блоков до финальной отшивки чехлов и круговой обивки изголовья.\n\nПрямое производство позволяет предлагать материалы премиум-класса (натуральный латекс, кокосовую койру, трикотаж Royal Touch и берёзовую фанеру высшего сорта) без наценок посредников.",
+      image: "/hero/slide-1.jpg",
+    },
+    {
+      id: "sec-warranty",
+      eyebrow: "Сроки, сервис и гарантия",
+      title: "Нестандартные размеры за 24 часа и гарантия до 10 лет",
+      text: "Изготавливаем матрасы любых нестандартных размеров всего за 24 часа с сохранением полной заводской гарантии. Бесплатно храним готовый заказ на нашем складе, если ремонт ещё не завершён, доставляем и профессионально собираем мебель по Алматы.\n\nМы даём честную расширенную гарантию от 3 до 10 лет в зависимости от серии матраса и используем сертифицированный клей на водной основе без химического запаха.",
+      image: "/hero/slide-2.jpg",
+    },
+  ],
   materials: [
     {
       id: "mat-springs",
@@ -1210,6 +1333,7 @@ export const SEED_ABOUT: AboutContent = {
       subtitle: "512 / 1024 / 2000 пружин",
       description:
         "Pocket Spring 512, Multi Pocket 1024 и экстра-плотный Micro Pocket 2000. Автономно распределяют вес, точно повторяют контуры тела и полностью гасят колебания партнёра.",
+      image: "/about/springs.jpg",
       icon: "Layers",
     },
     {
@@ -1218,6 +1342,7 @@ export const SEED_ABOUT: AboutContent = {
       subtitle: "Природная упругость и вентиляция",
       description:
         "Перфорированный латекс премиум-класса дарит анатомическую мягкость и служит более 10 лет без усадки, а латексированная кокосовая койра задаёт правильную ортопедическую жёсткость.",
+      image: "/about/natural.jpg",
       icon: "Leaf",
     },
     {
@@ -1226,6 +1351,7 @@ export const SEED_ABOUT: AboutContent = {
       subtitle: "Memory Foam · Terra Foam · Orto Foam · ПВВ 60",
       description:
         "Вязкоэластичная пена с эффектом памяти снимает давление с суставов, плотные монолиты Orto/Terra Foam держат форму годами, а усиленный еврокаркас ПВВ защищает края от проседания.",
+      image: "/about/foams.jpg",
       icon: "Sparkles",
     },
     {
@@ -1234,6 +1360,7 @@ export const SEED_ABOUT: AboutContent = {
       subtitle: "Royal Touch 400 г · Imperial Touch · Велюр и Лён",
       description:
         "Объёмный дышащий трикотаж с антибактериальной пропиткой против пылевых клещей, нежный мебельный велюр, фактурный лён и жаккард для систем EuroTop.",
+      image: "/about/covers.jpg",
       icon: "ShieldCheck",
     },
     {
@@ -1242,6 +1369,7 @@ export const SEED_ABOUT: AboutContent = {
       subtitle: "Натуральный брус + берёзовая фанера",
       description:
         "В основе кроватей DEPRO нет хрупкой ДСП. Силовая болтовая стяжка по периметру царг полностью исключает скрипы, а тыльная часть изголовья обшивается основной тканью.",
+      image: "/about/frames.jpg",
       icon: "Hammer",
     },
     {
@@ -1250,6 +1378,7 @@ export const SEED_ABOUT: AboutContent = {
       subtitle: "Стандарт СТ-KZ · без запаха",
       description:
         "Безопасный сертифицированный клей на водной основе и ткани износостойкостью 50 000+ циклов делают спальню чистой, тихой и долговечной.",
+      image: "/about/eco.jpg",
       icon: "Award",
     },
   ],

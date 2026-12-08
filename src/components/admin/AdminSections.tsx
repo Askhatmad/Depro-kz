@@ -1,7 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search, Star, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Heading2,
+  Image as ImageIcon,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  Type,
+  Upload,
+} from "lucide-react";
 import { ImageInputField } from "@/components/admin/ImageInputField";
 import {
   SEED_ABOUT,
@@ -35,6 +46,8 @@ import {
 } from "@/lib/store";
 import {
   AboutContent,
+  AboutSection,
+  BlogBlock,
   BlogPost,
   GalleryItem,
   HeroSlide,
@@ -42,7 +55,24 @@ import {
   Review,
 } from "@/lib/types";
 import { useStoreData } from "@/lib/useStoreData";
-import { formatDateRu, formatPrice, getCategoryName, slugify } from "@/lib/utils";
+import {
+  blogBlocksToContent,
+  blogContentToBlocks,
+  compressImageFile,
+  formatDateRu,
+  formatPrice,
+  getCategoryName,
+  getGalleryImages,
+  slugify,
+} from "@/lib/utils";
+
+function moveArrayItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
+  const target = idx + dir;
+  if (target < 0 || target >= list.length) return list;
+  const next = [...list];
+  [next[idx], next[target]] = [next[target], next[idx]];
+  return next;
+}
 
 /* ==================== SLIDES TAB ==================== */
 export function AdminSlidesTab() {
@@ -292,9 +322,17 @@ export function AdminBestsellersTab() {
 }
 
 /* ==================== BLOG TAB ==================== */
+function makeEmptyBlogBlock(type: BlogBlock["type"]): BlogBlock {
+  const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  if (type === "image") return { id, type: "image", url: "", caption: "" };
+  if (type === "heading") return { id, type: "heading", text: "" };
+  return { id, type: "text", text: "" };
+}
+
 export function AdminBlogTab() {
   const [posts] = useStoreData(getBlogPosts, SEED_BLOG_POSTS);
   const [editing, setEditing] = useState<BlogPost | null>(null);
+  const [blocks, setBlocks] = useState<BlogBlock[]>([]);
 
   const startNew = () => {
     setEditing({
@@ -309,19 +347,46 @@ export function AdminBlogTab() {
       publishedAt: new Date().toISOString().slice(0, 10),
       readTime: "4 мин",
     });
+    setBlocks([makeEmptyBlogBlock("text")]);
+  };
+
+  const startEdit = (post: BlogPost) => {
+    setEditing(post);
+    setBlocks(
+      post.blocks && post.blocks.length > 0
+        ? post.blocks
+        : blogContentToBlocks(post.content)
+    );
+  };
+
+  const insertBlockAfter = (idx: number, type: BlogBlock["type"]) => {
+    const newBlock = makeEmptyBlogBlock(type);
+    setBlocks((prev) => {
+      const next = [...prev];
+      next.splice(idx + 1, 0, newBlock);
+      return next;
+    });
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const cleanBlocks = blocks.filter((b) =>
+      b.type === "image" ? b.url.trim().length > 0 : b.text.trim().length > 0
+    );
+    const derivedContent = blogBlocksToContent(cleanBlocks);
     const cleanSlug = editing.slug.trim() || slugify(editing.title);
+
     saveBlogPost({
       ...editing,
       slug: cleanSlug,
+      blocks: cleanBlocks,
+      content: derivedContent || editing.content,
       metaTitle: editing.metaTitle.trim() || `${editing.title} — DEPRO HOME`,
       metaDescription: editing.metaDescription.trim() || editing.excerpt,
     });
     setEditing(null);
+    setBlocks([]);
   };
 
   return (
@@ -330,7 +395,8 @@ export function AdminBlogTab() {
         <div>
           <h2 className="text-xl font-semibold text-ink">Статьи и советы</h2>
           <p className="text-sm text-ink-secondary">
-            Публикации для раздела «Советы» с индивидуальными SEO-тегами.
+            Блочный редактор: добавляйте абзацы, подзаголовки и фотографии в
+            любое место статьи.
           </p>
         </div>
         <button
@@ -346,9 +412,11 @@ export function AdminBlogTab() {
       {editing && (
         <form
           onSubmit={handleSave}
-          className="space-y-4 rounded-2xl border border-ink bg-surface p-6"
+          className="space-y-5 rounded-2xl border border-ink bg-surface p-6"
         >
-          <h3 className="text-lg font-semibold text-ink">Редактор статьи</h3>
+          <h3 className="text-lg font-semibold text-ink">
+            Конструктор статьи
+          </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
               type="text"
@@ -408,10 +476,13 @@ export function AdminBlogTab() {
               className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
             />
           </div>
+
           <ImageInputField
+            label="Обложка статьи (для карточки в списке)"
             value={editing.image}
             onChange={(image) => setEditing({ ...editing, image })}
           />
+
           <textarea
             rows={2}
             required
@@ -422,16 +493,200 @@ export function AdminBlogTab() {
             }
             className="w-full rounded-xl border border-border bg-background p-3 text-sm"
           />
-          <textarea
-            rows={6}
-            required
-            placeholder="Текст статьи *"
-            value={editing.content}
-            onChange={(e) =>
-              setEditing({ ...editing, content: e.target.value })
-            }
-            className="w-full rounded-xl border border-border bg-background p-3 text-sm"
-          />
+
+          <div className="space-y-3 rounded-2xl border border-border bg-muted/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Содержимое статьи (блоки)
+                </p>
+                <p className="text-xs text-ink-secondary">
+                  Перемещайте блоки вверх/вниз или вставляйте фото между абзацами.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBlocks((prev) => [...prev, makeEmptyBlogBlock("text")])
+                  }
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink hover:border-ink"
+                >
+                  <Type className="h-3.5 w-3.5" />+ Текст
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBlocks((prev) => [
+                      ...prev,
+                      makeEmptyBlogBlock("heading"),
+                    ])
+                  }
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink hover:border-ink"
+                >
+                  <Heading2 className="h-3.5 w-3.5" />+ Подзаголовок
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBlocks((prev) => [...prev, makeEmptyBlogBlock("image")])
+                  }
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink hover:border-ink"
+                >
+                  <ImageIcon className="h-3.5 w-3.5" />+ Фото
+                </button>
+              </div>
+            </div>
+
+            {blocks.length === 0 && (
+              <p className="rounded-xl border border-dashed border-border bg-surface p-4 text-center text-xs text-ink-secondary">
+                Блоков пока нет — добавьте текст, подзаголовок или фото.
+              </p>
+            )}
+
+            <div className="space-y-3">
+              {blocks.map((block, idx) => (
+                <div
+                  key={block.id}
+                  className="space-y-2.5 rounded-xl border border-border bg-surface p-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary">
+                      {idx + 1}.{" "}
+                      {block.type === "heading"
+                        ? "Подзаголовок"
+                        : block.type === "image"
+                          ? "Фотография"
+                          : "Текстовый абзац"}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlocks((prev) => moveArrayItem(prev, idx, -1))
+                        }
+                        disabled={idx === 0}
+                        title="Вверх"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-ink disabled:opacity-35"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlocks((prev) => moveArrayItem(prev, idx, 1))
+                        }
+                        disabled={idx === blocks.length - 1}
+                        title="Вниз"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-ink disabled:opacity-35"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertBlockAfter(idx, "image")}
+                        title="Вставить фото ниже"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-border px-2 text-[11px] font-medium text-ink hover:border-ink"
+                      >
+                        <ImageIcon className="h-3 w-3" />+ Фото ниже
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertBlockAfter(idx, "text")}
+                        title="Вставить текст ниже"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-border px-2 text-[11px] font-medium text-ink hover:border-ink"
+                      >
+                        <Type className="h-3 w-3" />+ Текст ниже
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlocks((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        title="Удалить блок"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-sale hover:border-sale"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {block.type === "heading" && (
+                    <input
+                      type="text"
+                      value={block.text}
+                      placeholder="Текст подзаголовка..."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setBlocks((prev) =>
+                          prev.map((b, i) =>
+                            i === idx && b.type === "heading"
+                              ? { ...b, text: val }
+                              : b
+                          )
+                        );
+                      }}
+                      className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm font-semibold"
+                    />
+                  )}
+
+                  {block.type === "text" && (
+                    <textarea
+                      rows={3}
+                      value={block.text}
+                      placeholder="Текст абзаца..."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setBlocks((prev) =>
+                          prev.map((b, i) =>
+                            i === idx && b.type === "text"
+                              ? { ...b, text: val }
+                              : b
+                          )
+                        );
+                      }}
+                      className="w-full rounded-xl border border-border bg-background p-3 text-sm"
+                    />
+                  )}
+
+                  {block.type === "image" && (
+                    <div className="space-y-2">
+                      <ImageInputField
+                        label="Фотография в статье"
+                        value={block.url}
+                        onChange={(url) =>
+                          setBlocks((prev) =>
+                            prev.map((b, i) =>
+                              i === idx && b.type === "image"
+                                ? { ...b, url }
+                                : b
+                            )
+                          )
+                        }
+                      />
+                      <input
+                        type="text"
+                        value={block.caption ?? ""}
+                        placeholder="Подпись к фото (необязательно)"
+                        onChange={(e) => {
+                          const caption = e.target.value;
+                          setBlocks((prev) =>
+                            prev.map((b, i) =>
+                              i === idx && b.type === "image"
+                                ? { ...b, caption }
+                                : b
+                            )
+                          );
+                        }}
+                        className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="flex gap-2">
             <button
               type="submit"
@@ -441,7 +696,10 @@ export function AdminBlogTab() {
             </button>
             <button
               type="button"
-              onClick={() => setEditing(null)}
+              onClick={() => {
+                setEditing(null);
+                setBlocks([]);
+              }}
               className="h-10 rounded-xl border border-border px-5 text-sm text-ink"
             >
               Отмена
@@ -468,7 +726,7 @@ export function AdminBlogTab() {
             <div className="flex justify-end gap-2 border-t border-border pt-3">
               <button
                 type="button"
-                onClick={() => setEditing(post)}
+                onClick={() => startEdit(post)}
                 className="h-9 rounded-lg border border-border px-3 text-xs font-medium text-ink"
               >
                 Изменить
@@ -516,7 +774,17 @@ function AdminAboutForm({
   savedMsg: boolean;
   onSaved: () => void;
 }) {
-  const [form, setForm] = useState<AboutContent>(initial);
+  const initialSections: AboutSection[] =
+    initial.sections && initial.sections.length > 0
+      ? initial.sections
+      : SEED_ABOUT.sections ?? [];
+
+  const [form, setForm] = useState<AboutContent>({
+    ...initial,
+    sections: initialSections,
+  });
+
+  const sections = form.sections ?? [];
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -532,8 +800,8 @@ function AdminAboutForm({
             Страница «О компании» и контакты
           </h2>
           <p className="text-sm text-ink-secondary">
-            Редактирование текстов о производстве, гарантии, контактах и
-            технологиях.
+            Редактирование секций в шахматном порядке, контактов и фото
+            материалов.
           </p>
         </div>
         <button
@@ -567,44 +835,9 @@ function AdminAboutForm({
             className="w-full rounded-xl border border-border bg-background p-3 text-sm"
           />
         </div>
-        <div className="md:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            О производстве и фабрике
-          </label>
-          <textarea
-            rows={4}
-            value={form.story}
-            onChange={(e) => setForm({ ...form, story: e.target.value })}
-            className="w-full rounded-xl border border-border bg-background p-3 text-sm"
-          />
-        </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Текст о сроках и хранении
-          </label>
-          <textarea
-            rows={3}
-            value={form.productionText}
-            onChange={(e) =>
-              setForm({ ...form, productionText: e.target.value })
-            }
-            className="w-full rounded-xl border border-border bg-background p-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Текст о гарантии
-          </label>
-          <textarea
-            rows={3}
-            value={form.warrantyText}
-            onChange={(e) => setForm({ ...form, warrantyText: e.target.value })}
-            className="w-full rounded-xl border border-border bg-background p-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Адрес шоу-рума
+            Адрес шоу-рума (раздел «Контакты» и футер)
           </label>
           <input
             type="text"
@@ -648,10 +881,153 @@ function AdminAboutForm({
         </div>
       </div>
 
+      {/* Секции в шахматном порядке */}
+      <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-semibold text-ink">
+              Секции «О компании» (шахматный порядок)
+            </h3>
+            <p className="text-xs text-ink-secondary">
+              Нечётные секции (1, 3, 5): слева текст, справа фото. Чётные (2,
+              4, 6): слева фото, справа текст.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setForm({
+                ...form,
+                sections: [
+                  ...sections,
+                  {
+                    id: `sec-${Date.now()}`,
+                    eyebrow: "",
+                    title: "",
+                    text: "",
+                    image: "/hero/slide-3.jpg",
+                  },
+                ],
+              })
+            }
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium hover:border-ink"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Добавить секцию
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {sections.map((sec, idx) => (
+            <div
+              key={sec.id}
+              className="space-y-3 rounded-xl border border-border bg-background p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full bg-surface px-3 py-1 text-[11px] font-semibold text-accent border border-border">
+                  Секция {idx + 1} ·{" "}
+                  {idx % 2 === 0
+                    ? "Слева текст · Справа фото"
+                    : "Слева фото · Справа текст"}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        sections: moveArrayItem(sections, idx, -1),
+                      })
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-ink disabled:opacity-35"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === sections.length - 1}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        sections: moveArrayItem(sections, idx, 1),
+                      })
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-ink disabled:opacity-35"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        sections: sections.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-sale hover:border-sale"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={sec.eyebrow ?? ""}
+                  placeholder="Надзаголовок (например, Наше производство)"
+                  onChange={(e) => {
+                    const next = [...sections];
+                    next[idx] = { ...sec, eyebrow: e.target.value };
+                    setForm({ ...form, sections: next });
+                  }}
+                  className="h-10 rounded-lg border border-border bg-surface px-3 text-xs"
+                />
+                <input
+                  type="text"
+                  value={sec.title}
+                  placeholder="Заголовок секции *"
+                  onChange={(e) => {
+                    const next = [...sections];
+                    next[idx] = { ...sec, title: e.target.value };
+                    setForm({ ...form, sections: next });
+                  }}
+                  className="h-10 rounded-lg border border-border bg-surface px-3 text-sm font-medium"
+                />
+              </div>
+
+              <textarea
+                rows={3}
+                value={sec.text}
+                placeholder="Текст секции..."
+                onChange={(e) => {
+                  const next = [...sections];
+                  next[idx] = { ...sec, text: e.target.value };
+                  setForm({ ...form, sections: next });
+                }}
+                className="w-full rounded-lg border border-border bg-surface p-2.5 text-xs"
+              />
+
+              <ImageInputField
+                label="Фотография секции"
+                value={sec.image}
+                onChange={(image) => {
+                  const next = [...sections];
+                  next[idx] = { ...sec, image };
+                  setForm({ ...form, sections: next });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Материалы и технологии */}
       <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-semibold text-ink">
-            Материалы и технологии
+            Материалы и технологии (фото-карточки)
           </h3>
           <button
             type="button"
@@ -665,7 +1041,7 @@ function AdminAboutForm({
                     title: "",
                     subtitle: "",
                     description: "",
-                    icon: "Layers",
+                    image: "",
                   },
                 ],
               })
@@ -681,7 +1057,7 @@ function AdminAboutForm({
           {form.materials.map((m, idx) => (
             <div
               key={m.id}
-              className="space-y-2 rounded-xl border border-border bg-background p-4"
+              className="space-y-3 rounded-xl border border-border bg-background p-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <input
@@ -718,6 +1094,15 @@ function AdminAboutForm({
                   setForm({ ...form, materials: next });
                 }}
                 className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs"
+              />
+              <ImageInputField
+                label="Фото материала"
+                value={m.image ?? ""}
+                onChange={(image) => {
+                  const next = [...form.materials];
+                  next[idx] = { ...m, image };
+                  setForm({ ...form, materials: next });
+                }}
               />
               <textarea
                 rows={3}
@@ -898,6 +1283,9 @@ export function AdminReviewsTab() {
 export function AdminGalleryTab() {
   const [items] = useStoreData(getGallery, SEED_GALLERY);
   const [editing, setEditing] = useState<GalleryItem | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [newUrl, setNewUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   const startNew = () => {
     setEditing({
@@ -905,15 +1293,52 @@ export function AdminGalleryTab() {
       title: "",
       category: "Кровати",
       image: "",
+      images: [],
       description: "",
     });
+    setPhotos([]);
+    setNewUrl("");
+  };
+
+  const startEdit = (item: GalleryItem) => {
+    setEditing(item);
+    setPhotos(getGalleryImages(item));
+    setNewUrl("");
+  };
+
+  const handleAddUrl = () => {
+    const trimmed = newUrl.trim();
+    if (!trimmed) return;
+    setPhotos((prev) => [...prev, trimmed]);
+    setNewUrl("");
+  };
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setUploading(true);
+    try {
+      const encoded = await Promise.all(
+        files.map((f) => compressImageFile(f, 1200, 0.75))
+      );
+      setPhotos((prev) => [...prev, ...encoded]);
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    saveGalleryItem(editing);
+    const cleanPhotos = photos.map((p) => p.trim()).filter(Boolean);
+    saveGalleryItem({
+      ...editing,
+      image: cleanPhotos[0] ?? "",
+      images: cleanPhotos,
+    });
     setEditing(null);
+    setPhotos([]);
   };
 
   return (
@@ -922,7 +1347,8 @@ export function AdminGalleryTab() {
         <div>
           <h2 className="text-xl font-semibold text-ink">Галерея работ</h2>
           <p className="text-sm text-ink-secondary">
-            Фотографии установленных кроватей и матрасов в интерьерах клиентов.
+            Загружайте сразу несколько фото для каждого проекта — клиенты
+            смогут листать их в карточке.
           </p>
         </div>
         <button
@@ -931,7 +1357,7 @@ export function AdminGalleryTab() {
           className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
         >
           <Plus className="h-4 w-4" />
-          Добавить фото
+          Добавить работу
         </button>
       </div>
 
@@ -954,7 +1380,7 @@ export function AdminGalleryTab() {
             <input
               type="text"
               required
-              placeholder="Раздел (Кровати, Матрасы...)"
+              placeholder="Категория (Кровати, Матрасы...)"
               value={editing.category}
               onChange={(e) =>
                 setEditing({ ...editing, category: e.target.value })
@@ -962,10 +1388,98 @@ export function AdminGalleryTab() {
               className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
             />
           </div>
-          <ImageInputField
-            value={editing.image}
-            onChange={(image) => setEditing({ ...editing, image })}
-          />
+
+          <div className="space-y-3 rounded-2xl border border-border bg-muted/50 p-4">
+            <p className="text-xs font-semibold text-ink">
+              Фотографии проекта ({photos.length})
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={newUrl}
+                onChange={(e) => setNewUrl(e.target.value)}
+                placeholder="Вставьте URL (/products/... или https://...)"
+                className="h-10 flex-1 rounded-xl border border-border bg-surface px-3 text-sm"
+              />
+              <button
+                type="button"
+                onClick={handleAddUrl}
+                className="h-10 rounded-xl border border-ink bg-surface px-4 text-xs font-semibold text-ink hover:bg-ink hover:text-white"
+              >
+                Добавить URL
+              </button>
+              <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover">
+                <Upload className="h-4 w-4" />
+                <span>{uploading ? "Сжатие..." : "Загрузить файлы"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleUploadFiles}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {photos.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {photos.map((src, idx) => (
+                  <div
+                    key={`${src.slice(0, 24)}-${idx}`}
+                    className="space-y-1.5 rounded-xl border border-border bg-surface p-2"
+                  >
+                    <div className="aspect-square w-full overflow-hidden rounded-lg bg-muted p-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={src}
+                        alt={`Фото ${idx + 1}`}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-medium text-ink-secondary">
+                        #{idx + 1}
+                      </span>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() =>
+                            setPhotos((prev) => moveArrayItem(prev, idx, -1))
+                          }
+                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-border text-ink disabled:opacity-35"
+                        >
+                          <ArrowUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === photos.length - 1}
+                          onClick={() =>
+                            setPhotos((prev) => moveArrayItem(prev, idx, 1))
+                          }
+                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-border text-ink disabled:opacity-35"
+                        >
+                          <ArrowDown className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPhotos((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-border text-sale"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <textarea
             rows={2}
             placeholder="Краткое описание"
@@ -984,7 +1498,10 @@ export function AdminGalleryTab() {
             </button>
             <button
               type="button"
-              onClick={() => setEditing(null)}
+              onClick={() => {
+                setEditing(null);
+                setPhotos([]);
+              }}
               className="h-10 rounded-xl border border-border px-5 text-sm text-ink"
             >
               Отмена
@@ -994,43 +1511,51 @@ export function AdminGalleryTab() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
-          >
-            <div className="space-y-2">
-              <div className="aspect-square w-full rounded-xl bg-muted p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.image || "/brand/logo-black.png"}
-                  alt={item.title}
-                  className="h-full w-full object-contain"
-                />
+        {items.map((item) => {
+          const itemPhotos = getGalleryImages(item);
+          return (
+            <div
+              key={item.id}
+              className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
+            >
+              <div className="space-y-2">
+                <div className="relative aspect-square w-full rounded-xl bg-muted p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={itemPhotos[0] || "/brand/logo-black.png"}
+                    alt={item.title}
+                    className="h-full w-full object-contain"
+                  />
+                  {itemPhotos.length > 1 && (
+                    <span className="absolute bottom-2 right-2 rounded-full bg-surface/95 px-2 py-0.5 text-[10px] font-semibold text-ink border border-border">
+                      {itemPhotos.length} фото
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs font-semibold text-accent">
+                  {item.category}
+                </p>
+                <p className="text-sm font-semibold text-ink">{item.title}</p>
               </div>
-              <p className="text-xs font-semibold text-accent">
-                {item.category}
-              </p>
-              <p className="text-sm font-semibold text-ink">{item.title}</p>
+              <div className="flex justify-end gap-2 border-t border-border pt-2">
+                <button
+                  type="button"
+                  onClick={() => startEdit(item)}
+                  className="h-8 rounded-lg border border-border px-3 text-xs font-medium"
+                >
+                  Изменить
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteGalleryItem(item.id)}
+                  className="h-8 rounded-lg border border-border px-3 text-xs font-medium text-sale"
+                >
+                  Удалить
+                </button>
+              </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-border pt-2">
-              <button
-                type="button"
-                onClick={() => setEditing(item)}
-                className="h-8 rounded-lg border border-border px-3 text-xs font-medium"
-              >
-                Изменить
-              </button>
-              <button
-                type="button"
-                onClick={() => deleteGalleryItem(item.id)}
-                className="h-8 rounded-lg border border-border px-3 text-xs font-medium text-sale"
-              >
-                Удалить
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

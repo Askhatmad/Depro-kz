@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 import { saveOrder } from "@/lib/store";
 import { formatPrice } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ export function OrderModal({
   sizeLabel,
   price,
 }: OrderModalProps) {
+  const { t } = useLanguage();
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [comment, setComment] = useState("");
@@ -62,13 +64,13 @@ export function OrderModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label="Оформление заявки"
+      aria-label={t("Оформление заявки", "Өтінімді рәсімдеу")}
     >
       <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-xl">
         <button
           type="button"
           onClick={handleClose}
-          aria-label="Закрыть окно"
+          aria-label={t("Закрыть окно", "Терезені жабу")}
           className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-xl text-ink-secondary hover:bg-muted hover:text-ink"
         >
           <X className="h-5 w-5" />
@@ -77,47 +79,51 @@ export function OrderModal({
         {submitted ? (
           <div className="space-y-4 py-4 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-accent" />
-            <h3 className="text-xl font-semibold text-ink">Заявка отправлена</h3>
+            <h3 className="text-xl font-semibold text-ink">
+              {t("Заявка отправлена", "Өтінім жіберілді")}
+            </h3>
             <p className="text-sm text-ink-secondary">
-              Менеджер DEPRO HOME свяжется с вами в ближайшее время и подтвердит
-              детали заказа. Заявка также сохранена в админ-панели.
+              {t(
+                "Менеджер DEPRO HOME свяжется с вами в ближайшее время и подтвердит детали заказа. Заявка также сохранена в админ-панели.",
+                "DEPRO HOME менеджері жақын арада сізбен байланысып, тапсырыс мәліметтерін растайды."
+              )}
             </p>
             <button
               type="button"
               onClick={handleClose}
               className="h-12 w-full rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover"
             >
-              Закрыть
+              {t("Закрыть", "Жабу")}
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1 pr-8">
-              <p className="eyebrow">Оформление заказа</p>
+              <p className="eyebrow">{t("Оформление заказа", "Тапсырысты рәсімдеу")}</p>
               <h3 className="text-xl font-semibold text-ink">{productName}</h3>
               <p className="text-sm text-ink-secondary tabular-nums">
-                {sizeLabel ? `Размер: ${sizeLabel} · ` : ""}
+                {sizeLabel ? `${t("Размер", "Өлшемі")}: ${sizeLabel} · ` : ""}
                 {formatPrice(price)}
               </p>
             </div>
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-ink">
-                Ваше имя *
+                {t("Ваше имя *", "Атыңыз *")}
               </label>
               <input
                 type="text"
                 required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Например, Алия"
+                placeholder={t("Например, Алия", "Мысалы, Әлия")}
                 className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-ink outline-none focus:border-ink"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-ink">
-                Телефон / WhatsApp *
+                {t("Телефон / WhatsApp *", "Телефон / WhatsApp *")}
               </label>
               <input
                 type="tel"
@@ -131,13 +137,16 @@ export function OrderModal({
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-ink">
-                Комментарий
+                {t("Комментарий", "Түсініктеме")}
               </label>
               <textarea
                 rows={3}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Город доставки, нужная ткань или нестандартный размер"
+                placeholder={t(
+                  "Город доставки, нужная ткань или нестандартный размер",
+                  "Жеткізу қаласы, қажетті мата немесе стандарттан тыс өлшем"
+                )}
                 className="w-full rounded-xl border border-border bg-background p-3 text-sm text-ink outline-none focus:border-ink"
               />
             </div>
@@ -146,7 +155,7 @@ export function OrderModal({
               type="submit"
               className="h-12 w-full rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary-hover"
             >
-              Отправить заявку
+              {t("Отправить заявку", "Өтінім жіберу")}
             </button>
           </form>
         )}
