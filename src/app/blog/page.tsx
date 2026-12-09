@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { SEED_BLOG_POSTS } from "@/lib/seed";
-import { getBlogPosts } from "@/lib/store";
-import { useStoreData } from "@/lib/useStoreData";
+
+import { useBlogPosts } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 export default function BlogPage() {
   const { locale, t } = useLanguage();
-  const [posts] = useStoreData(getBlogPosts, SEED_BLOG_POSTS);
+  const [posts] = useBlogPosts();
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-8 md:py-16">
@@ -34,13 +33,13 @@ export default function BlogPage() {
             href={`/blog/${post.slug}`}
             className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md"
           >
-            <div className="aspect-square w-full bg-muted p-4">
+            <div className="aspect-video w-full shrink-0 overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={post.image}
                 alt={post.title}
                 loading="lazy"
-                className="h-full w-full object-contain"
+                className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               />
             </div>
 

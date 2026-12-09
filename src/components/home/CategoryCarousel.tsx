@@ -4,7 +4,7 @@ import Link from "next/link";
 import { HorizontalCarousel } from "@/components/ui/HorizontalCarousel";
 import { useLanguage } from "@/lib/i18n";
 import { CategoryId } from "@/lib/types";
-import { CATEGORIES, getCategoryName } from "@/lib/utils";
+import { useCategories } from "@/lib/useStoreData";
 
 interface CategoryCarouselProps {
   activeCategory?: CategoryId | "all";
@@ -12,16 +12,17 @@ interface CategoryCarouselProps {
 
 export function CategoryCarousel({ activeCategory }: CategoryCarouselProps) {
   const { locale, t } = useLanguage();
+  const [categories] = useCategories();
 
   return (
     <HorizontalCarousel
       ariaLabel={t("Категории каталога", "Каталог санаттары")}
-      itemCount={CATEGORIES.length}
+      itemCount={categories.length}
     >
-      {CATEGORIES.map((cat) => {
+      {categories.map((cat) => {
         const isRemoteDemo = cat.image.startsWith("http");
         const isActive = activeCategory === cat.id;
-        const label = getCategoryName(cat.id, locale, true);
+        const label = locale === "kz" ? cat.shortNameKz : cat.shortName;
 
         return (
           <Link

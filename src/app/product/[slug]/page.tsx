@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { getProductBySlugServer } from "@/lib/supabase/queries";
 import { ProductDetailView } from "@/components/catalog/ProductDetailView";
-import { SEED_PRODUCTS } from "@/lib/seed";
 import { formatPrice } from "@/lib/utils";
 
 type Props = {
@@ -9,7 +9,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = SEED_PRODUCTS.find((p) => p.slug === slug);
+  const product = await getProductBySlugServer(slug);
   if (!product) {
     return {
       title: "Товар — DEPRO HOME",

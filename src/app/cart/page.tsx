@@ -12,32 +12,32 @@ import {
   Trash2,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { SEED_ABOUT, SEED_PRODUCTS } from "@/lib/seed";
+
 import {
   clearCart,
-  getAbout,
   getCart,
-  getProducts,
   removeFromCart,
-  saveOrder,
+  submitOrder,
   updateCartQuantity,
 } from "@/lib/store";
 import { CartItem } from "@/lib/types";
-import { useStoreData } from "@/lib/useStoreData";
+import { useAbout, useProducts, useStoreData } from "@/lib/useStoreData";
 import { formatPrice } from "@/lib/utils";
 
 const EMPTY_CART: CartItem[] = [];
 
 export default function CartPage() {
   const { t } = useLanguage();
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
+  const [products] = useProducts();
   const [cart] = useStoreData(getCart, EMPTY_CART);
-  const [about] = useStoreData(getAbout, SEED_ABOUT);
+  const [about] = useAbout();
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [comment, setComment] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const resolvedItems = useMemo(() => {
     return cart
@@ -72,9 +72,14 @@ export default function CartPage() {
     return `Здравствуйте! Хочу оформить заказ:\n${lines.join("\n")}\nИтого: ${formatPrice(totalAmount)}`;
   }, [resolvedItems, totalAmount]);
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !phone.trim() || resolvedItems.length === 0) {
+    if (
+      submitting ||
+      !customerName.trim() ||
+      !phone.trim() ||
+      resolvedItems.length === 0
+    ) {
       return;
     }
 
@@ -85,23 +90,40 @@ export default function CartPage() {
       )
       .join(", ");
 
-    saveOrder({
-      id: `ord-${Date.now()}`,
-      productId: resolvedItems[0].product.id,
-      productName: combinedNames,
-      price: totalAmount,
-      customerName: customerName.trim(),
-      phone: phone.trim(),
-      comment: comment.trim(),
-      createdAt: new Date().toISOString(),
-      status: "new",
-    });
-
-    clearCart();
-    setSubmitted(true);
-    setCustomerName("");
-    setPhone("");
-    setComment("");
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await submitOrder({
+        productId: resolvedItems[0].product.id,
+        productName: combinedNames,
+        price: totalAmount,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        comment: comment.trim(),
+        items: resolvedItems.map((i) => ({
+          name: i.product.name,
+          sizeLabel: i.sizeLabel,
+          quantity: i.quantity,
+          lineTotal: i.lineTotal,
+        })),
+      });
+      clearCart();
+      setSubmitted(true);
+      setCustomerName("");
+      setPhone("");
+      setComment("");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && err.message !== "NETWORK"
+          ? err.message
+          : t(
+              "Не удалось отправить заявку. Проверьте интернет и попробуйте ещё раз.",
+              "Өтінімді жіберу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз."
+            )
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -300,11 +322,23 @@ export default function CartPage() {
                 />
               </div>
 
+              {submitError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-sale/30 bg-sale/5 p-3 text-xs font-medium text-sale"
+                >
+                  {submitError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="h-12 w-full rounded-xl bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+                disabled={submitting}
+                className="h-12 w-full rounded-xl bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {t("Оформить заявку", "Тапсырыс беру")}
+                {submitting
+                  ? t("Отправка...", "Жіберілуде...")
+                  : t("Оформить заявку", "Тапсырыс беру")}
               </button>
 
               <a

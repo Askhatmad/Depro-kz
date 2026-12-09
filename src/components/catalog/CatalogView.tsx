@@ -7,8 +7,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { BestsellersCarousel } from "@/components/home/BestsellersCarousel";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { translateProductName, useLanguage } from "@/lib/i18n";
-import { SEED_PRODUCTS } from "@/lib/seed";
-import { getProducts } from "@/lib/store";
+
 import {
   BedSizeType,
   BedStyle,
@@ -18,7 +17,7 @@ import {
   Product,
   SofaType,
 } from "@/lib/types";
-import { useStoreData } from "@/lib/useStoreData";
+import { useProducts } from "@/lib/useStoreData";
 import {
   CATEGORIES,
   getBedSizeTypes,
@@ -238,7 +237,7 @@ function labelFor(def: { labelRu: string; labelKz: string }, locale: Locale) {
 
 export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
   const { locale, t } = useLanguage();
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
+  const [products] = useProducts();
 
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("default");

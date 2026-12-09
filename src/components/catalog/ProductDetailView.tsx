@@ -19,14 +19,9 @@ import {
   translateSpecValue,
   useLanguage,
 } from "@/lib/i18n";
-import { SEED_PRODUCTS } from "@/lib/seed";
-import {
-  addToCart,
-  getFavorites,
-  getProducts,
-  toggleFavorite,
-} from "@/lib/store";
-import { useStoreData } from "@/lib/useStoreData";
+
+import { addToCart, getFavorites, toggleFavorite } from "@/lib/store";
+import { useProducts, useStoreData } from "@/lib/useStoreData";
 import {
   formatPrice,
   getCategoryName,
@@ -41,7 +36,7 @@ const EMPTY_FAVS: string[] = [];
 
 export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const { locale, t } = useLanguage();
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
+  const [products] = useProducts();
   const [favorites] = useStoreData(getFavorites, EMPTY_FAVS);
   const [selectedSizeIndex, setSelectedSizeIndex] = useState(0);
   const [orderOpen, setOrderOpen] = useState(false);

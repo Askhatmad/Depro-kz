@@ -14,14 +14,8 @@ import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { FadeInSection } from "@/components/ui/FadeInSection";
 import { useLanguage } from "@/lib/i18n";
-import {
-  SEED_BLOG_POSTS,
-  SEED_PRODUCTS,
-  SEED_REVIEWS,
-  SEED_SLIDES,
-} from "@/lib/seed";
-import { getBlogPosts, getProducts, getReviews, getSlides } from "@/lib/store";
-import { useStoreData } from "@/lib/useStoreData";
+
+import { useBlogPosts, useProducts, useReviews, useSlides } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 const ADVANTAGES = [
@@ -65,10 +59,10 @@ const ADVANTAGES = [
 
 export default function HomePage() {
   const { locale, t } = useLanguage();
-  const [slides] = useStoreData(getSlides, SEED_SLIDES);
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
-  const [posts] = useStoreData(getBlogPosts, SEED_BLOG_POSTS);
-  const [reviews] = useStoreData(getReviews, SEED_REVIEWS);
+  const [slides] = useSlides();
+  const [products] = useProducts();
+  const [posts] = useBlogPosts();
+  const [reviews] = useReviews();
 
   const bestsellers = products.filter((p) => p.isBestseller);
   const latestPosts = posts.slice(0, 3);
@@ -188,13 +182,13 @@ export default function HomePage() {
                   href={`/blog/${post.slug}`}
                   className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-background transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md"
                 >
-                  <div className="aspect-square w-full bg-muted p-4">
+                  <div className="aspect-video w-full shrink-0 overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={post.image}
                       alt={post.title}
                       loading="lazy"
-                      className="h-full w-full object-contain"
+                      className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                     />
                   </div>
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">

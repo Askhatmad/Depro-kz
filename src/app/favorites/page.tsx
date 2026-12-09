@@ -4,15 +4,15 @@ import Link from "next/link";
 import { ArrowRight, Heart } from "lucide-react";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { useLanguage } from "@/lib/i18n";
-import { SEED_PRODUCTS } from "@/lib/seed";
-import { getFavorites, getProducts } from "@/lib/store";
-import { useStoreData } from "@/lib/useStoreData";
+
+import { getFavorites } from "@/lib/store";
+import { useProducts, useStoreData } from "@/lib/useStoreData";
 
 const EMPTY_FAVS: string[] = [];
 
 export default function FavoritesPage() {
   const { t } = useLanguage();
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
+  const [products] = useProducts();
   const [favorites] = useStoreData(getFavorites, EMPTY_FAVS);
 
   const favProducts = products.filter((p) => favorites.includes(p.id));

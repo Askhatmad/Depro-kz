@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import {
   ExternalLink,
+  DatabaseZap,
+  Loader2,
   Lock,
   LogOut,
   Plus,
-  RotateCcw,
   Search,
   Trash2,
 } from "lucide-react";
@@ -21,15 +23,19 @@ import {
   AdminSlidesTab,
 } from "@/components/admin/AdminSections";
 import { ProductEditorModal } from "@/components/admin/ProductEditorModal";
-import { SEED_PRODUCTS } from "@/lib/seed";
+
 import {
+  clearPrivateCache,
   deleteProduct,
-  getProducts,
-  resetDemoData,
   saveProduct,
+  seedDatabaseFromDefaults,
 } from "@/lib/store";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/client";
 import { CategoryId, Product } from "@/lib/types";
-import { useStoreData } from "@/lib/useStoreData";
+import { useProducts } from "@/lib/useStoreData";
 import { CATEGORIES, formatPrice, getCategoryName } from "@/lib/utils";
 
 type AdminTab =
@@ -53,62 +59,148 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: "orders", label: "Заявки" },
 ];
 
-const SESSION_KEY = "depro_admin_auth";
-const AUTH_EVENT = "depro-admin-auth";
-
-function subscribeAuth(cb: () => void) {
-  window.addEventListener(AUTH_EVENT, cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener(AUTH_EVENT, cb);
-    window.removeEventListener("storage", cb);
-  };
+function translateAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "Неверный email или пароль.";
+  if (m.includes("email not confirmed")) return "Email не подтверждён. Подтвердите его в Supabase.";
+  if (m.includes("rate limit") || m.includes("too many")) {
+    return "Слишком много попыток входа. Подождите немного и попробуйте снова.";
+  }
+  if (m.includes("failed to fetch") || m.includes("network")) {
+    return "Нет соединения с Supabase. Проверьте интернет.";
+  }
+  return message;
 }
 
 export default function AdminPage() {
-  const authorized = useSyncExternalStore(
-    subscribeAuth,
-    () => window.sessionStorage.getItem(SESSION_KEY) === "1",
-    () => false
-  );
+  const configured = isSupabaseConfigured();
+  const [session, setSession] = useState<Session | null>(null);
+  const [checkingSession, setCheckingSession] = useState(configured);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
 
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
+  const [products] = useProducts();
   const [catFilter, setCatFilter] = useState<CategoryId | "all">("all");
   const [search, setSearch] = useState("");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [creatingProduct, setCreatingProduct] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [actionInfo, setActionInfo] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!configured) return;
+    const supabase = getSupabaseBrowserClient();
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      setCheckingSession(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        setSession(nextSession);
+        setCheckingSession(false);
+        if (!nextSession) clearPrivateCache();
+      }
+    );
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [configured]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.trim() === "admin") {
-      window.sessionStorage.setItem(SESSION_KEY, "1");
-      window.dispatchEvent(new Event(AUTH_EVENT));
-      setAuthError("");
-    } else {
-      setAuthError("Неверный пароль. Используйте демо-пароль «admin».");
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError("");
+    try {
+      const { error } = await getSupabaseBrowserClient().auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setAuthError(translateAuthError(error.message));
+      } else {
+        setPassword("");
+      }
+    } catch (err) {
+      setAuthError(
+        translateAuthError(err instanceof Error ? err.message : String(err))
+      );
+    } finally {
+      setSigningIn(false);
     }
   };
 
-  const handleLogout = () => {
-    window.sessionStorage.removeItem(SESSION_KEY);
-    window.dispatchEvent(new Event(AUTH_EVENT));
-    setPassword("");
+  const handleLogout = async () => {
+    await getSupabaseBrowserClient().auth.signOut();
+    clearPrivateCache();
   };
 
-  const handleResetDemo = () => {
+  const handleSeed = async () => {
     if (
-      window.confirm(
-        "Сбросить все товары, слайды, статьи, отзывы и заявки к исходным демо-данным?"
+      !window.confirm(
+        "Загрузить стартовый каталог в Supabase? Товары, статьи, слайды, отзывы, галерея и «О компании» с такими же id будут перезаписаны стартовыми версиями. Заявки не затрагиваются."
       )
     ) {
-      resetDemoData();
+      return;
+    }
+    setSeeding(true);
+    setActionError("");
+    setActionInfo("");
+    try {
+      await seedDatabaseFromDefaults();
+      setActionInfo("Стартовый каталог загружен в Supabase.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSeeding(false);
     }
   };
 
-  if (!authorized) {
+  const handleDeleteProduct = async (product: Product) => {
+    if (!window.confirm(`Удалить «${product.name}»?`)) return;
+    setActionError("");
+    try {
+      await deleteProduct(product.id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  if (!configured) {
+    return (
+      <div className="mx-auto flex max-w-[1280px] items-center justify-center px-4 py-16 md:px-8 md:py-24">
+        <div className="w-full max-w-md space-y-3 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <h1 className="text-2xl font-semibold text-ink">Supabase не настроен</h1>
+          <p className="text-sm text-ink-secondary">
+            Укажите <code className="text-xs">NEXT_PUBLIC_SUPABASE_URL</code> и{" "}
+            <code className="text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (или{" "}
+            <code className="text-xs">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>) в{" "}
+            <code className="text-xs">.env.local</code> и перезапустите сервер.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (checkingSession) {
+    return (
+      <div className="mx-auto flex max-w-[1280px] items-center justify-center px-4 py-24 md:px-8">
+        <Loader2 className="h-8 w-8 animate-spin text-ink-secondary" aria-label="Проверка сессии" />
+      </div>
+    );
+  }
+
+  if (!session) {
     return (
       <div className="mx-auto flex max-w-[1280px] items-center justify-center px-4 py-16 md:px-8 md:py-24">
         <form
@@ -119,14 +211,29 @@ export default function AdminPage() {
             <Lock className="h-6 w-6" />
           </div>
           <div className="space-y-1">
-            <p className="eyebrow">Демо-режим</p>
+            <p className="eyebrow">DEPRO HOME</p>
             <h1 className="text-2xl font-semibold text-ink">
               Вход в админ-панель
             </h1>
             <p className="text-sm text-ink-secondary">
-              Введите демо-пароль <code className="font-semibold text-ink">admin</code> для
-              управления каталогом и контентом.
+              Войдите под учётной записью администратора для управления
+              каталогом, контентом и заявками.
             </p>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@example.com"
+              className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-ink outline-none focus:border-ink"
+            />
           </div>
 
           <div>
@@ -136,9 +243,9 @@ export default function AdminPage() {
             <input
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="admin"
               className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-ink outline-none focus:border-ink"
             />
           </div>
@@ -147,9 +254,11 @@ export default function AdminPage() {
 
           <button
             type="submit"
-            className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-white hover:bg-primary-hover"
+            disabled={signingIn}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
           >
-            Войти
+            {signingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+            {signingIn ? "Вход..." : "Войти"}
           </button>
         </form>
       </div>
@@ -168,26 +277,27 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-8 md:py-12">
-      {/* Плашка Демо-режим + действия */}
-      <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-accent/30 bg-muted p-4 sm:flex-row sm:items-center sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-            Демо-режим
-          </span>
-          <p className="text-sm text-ink">
-            Данные хранятся в браузере (<code className="text-xs">localStorage</code>) и
-            сразу обновляются на витрине.
-          </p>
-        </div>
+      {/* Информация об администраторе + действия */}
+      <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-border bg-muted p-4 sm:flex-row sm:items-center sm:px-6">
+        <p className="text-sm text-ink">
+          Вы вошли как{" "}
+          <span className="font-semibold">{session.user.email}</span>. Изменения
+          сохраняются в Supabase и сразу появляются на витрине.
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleResetDemo}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 text-xs font-semibold text-ink hover:border-ink"
+            onClick={handleSeed}
+            disabled={seeding}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 text-xs font-semibold text-ink hover:border-ink disabled:opacity-60"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Сбросить демо-данные</span>
+            {seeding ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <DatabaseZap className="h-3.5 w-3.5" />
+            )}
+            <span>{seeding ? "Загрузка..." : "Загрузить стартовый каталог"}</span>
           </button>
           <button
             type="button"
@@ -199,6 +309,20 @@ export default function AdminPage() {
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <p
+          role="alert"
+          className="mb-6 rounded-xl border border-sale/30 bg-sale/5 p-3 text-xs font-medium text-sale"
+        >
+          {actionError}
+        </p>
+      )}
+      {actionInfo && (
+        <p className="mb-6 rounded-xl border border-accent/30 bg-accent/5 p-3 text-xs font-medium text-ink">
+          {actionInfo}
+        </p>
+      )}
 
       {/* Меню разделов */}
       <div className="mb-8 flex flex-wrap gap-2 border-b border-border pb-4">
@@ -328,11 +452,7 @@ export default function AdminPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm(`Удалить «${product.name}»?`)) {
-                        deleteProduct(product.id);
-                      }
-                    }}
+                    onClick={() => void handleDeleteProduct(product)}
                     aria-label="Удалить товар"
                     className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium text-sale hover:border-sale"
                   >
@@ -357,8 +477,8 @@ export default function AdminPage() {
       {(creatingProduct || editingProduct) && (
         <ProductEditorModal
           initial={editingProduct ?? undefined}
-          onSave={(prod) => {
-            saveProduct(prod);
+          onSave={async (prod) => {
+            await saveProduct(prod);
             setCreatingProduct(false);
             setEditingProduct(null);
           }}

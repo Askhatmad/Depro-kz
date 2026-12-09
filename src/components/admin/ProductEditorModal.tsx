@@ -12,11 +12,12 @@ import {
   ProductSpec,
   SofaType,
 } from "@/lib/types";
-import { CATEGORIES, compressImageFile, slugify } from "@/lib/utils";
+import { uploadImageToStorage } from "@/lib/supabase/storage";
+import { CATEGORIES, slugify } from "@/lib/utils";
 
 interface ProductEditorModalProps {
   initial?: Product;
-  onSave: (product: Product) => void;
+  onSave: (product: Product) => Promise<void>;
   onClose: () => void;
 }
 
@@ -60,6 +61,9 @@ export function ProductEditorModal({
   const [images, setImages] = useState<string[]>(initial?.images ?? []);
   const [newImageUrl, setNewImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -79,11 +83,16 @@ export function ProductEditorModal({
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
     setUploading(true);
+    setUploadError("");
     try {
-      const encoded = await Promise.all(
-        files.map((f) => compressImageFile(f, 1200, 0.75))
+      const urls = await Promise.all(
+        files.map((f) => uploadImageToStorage(f, "products"))
       );
-      setImages((prev) => [...prev, ...encoded]);
+      setImages((prev) => [...prev, ...urls]);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Не удалось загрузить фото."
+      );
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -100,8 +109,9 @@ export function ProductEditorModal({
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving || uploading) return;
     const cleanName = name.trim();
     const cleanSlug = (slug.trim() || slugify(cleanName)) || `item-${Date.now()}`;
     const parsedPrice = Math.max(0, Number(price) || 0);
@@ -119,7 +129,10 @@ export function ProductEditorModal({
       .filter((s) => s.key.trim() && s.value.trim())
       .map((s) => ({ key: s.key.trim(), value: s.value.trim() }));
 
-    onSave({
+    setSaving(true);
+    setSaveError("");
+    try {
+      await onSave({
       id: initial?.id ?? `prod-${Date.now()}`,
       name: cleanName,
       slug: cleanSlug,
@@ -142,7 +155,14 @@ export function ProductEditorModal({
       kaspiLink: kaspiLink.trim() || undefined,
       isDemo: initial?.isDemo,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
-    });
+      });
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Не удалось сохранить товар."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -537,16 +557,22 @@ export function ProductEditorModal({
             </button>
             <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-surface px-4 text-xs font-semibold text-ink hover:bg-ink hover:text-white">
               <Upload className="h-4 w-4" />
-              <span>{uploading ? "Сжатие..." : "Загрузить файл"}</span>
+              <span>{uploading ? "Сжатие и загрузка..." : "Загрузить файл"}</span>
               <input
                 type="file"
                 accept="image/*"
                 multiple
+                disabled={uploading}
                 onChange={handleUploadFiles}
                 className="hidden"
               />
             </label>
           </div>
+          {uploadError && (
+            <p role="alert" className="text-xs font-medium text-sale">
+              {uploadError}
+            </p>
+          )}
 
           {images.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -599,6 +625,15 @@ export function ProductEditorModal({
           )}
         </div>
 
+        {saveError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-sale/30 bg-sale/5 p-3 text-xs font-medium text-sale"
+          >
+            {saveError}
+          </p>
+        )}
+
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
@@ -609,9 +644,10 @@ export function ProductEditorModal({
           </button>
           <button
             type="submit"
-            className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover"
+            disabled={saving || uploading}
+            className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
           >
-            Сохранить товар
+            {saving ? "Сохранение..." : "Сохранить товар"}
           </button>
         </div>
       </form>

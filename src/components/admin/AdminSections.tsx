@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -14,34 +14,21 @@ import {
   Upload,
 } from "lucide-react";
 import { ImageInputField } from "@/components/admin/ImageInputField";
-import {
-  SEED_ABOUT,
-  SEED_BLOG_POSTS,
-  SEED_GALLERY,
-  SEED_ORDERS,
-  SEED_PRODUCTS,
-  SEED_REVIEWS,
-  SEED_SLIDES,
-} from "@/lib/seed";
+import { uploadImageToStorage } from "@/lib/supabase/storage";
+import { SEED_ABOUT } from "@/lib/seed";
 import {
   deleteBlogPost,
   deleteGalleryItem,
   deleteOrder,
   deleteReview,
   deleteSlide,
-  getAbout,
-  getBlogPosts,
-  getGallery,
-  getOrders,
-  getProducts,
-  getReviews,
-  getSlides,
   saveAbout,
   saveBlogPost,
   saveGalleryItem,
   saveProduct,
   saveReview,
   saveSlide,
+  refreshOrders,
   updateOrderStatus,
 } from "@/lib/store";
 import {
@@ -54,11 +41,10 @@ import {
   OrderRequest,
   Review,
 } from "@/lib/types";
-import { useStoreData } from "@/lib/useStoreData";
+import { useAbout, useBlogPosts, useGallery, useOrders, useProducts, useReviews, useSlides } from "@/lib/useStoreData";
 import {
   blogBlocksToContent,
   blogContentToBlocks,
-  compressImageFile,
   formatDateRu,
   formatPrice,
   getCategoryName,
@@ -74,10 +60,51 @@ function moveArrayItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
   return next;
 }
 
+/** Shared async-mutation state for admin tabs: busy flag + readable error */
+function useAdminMutation() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const run = async (
+    action: () => Promise<unknown>,
+    onSuccess?: () => void
+  ): Promise<boolean> => {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      onSuccess?.();
+      return true;
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не удалось сохранить изменения."
+      );
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { busy, error, run };
+}
+
+function AdminError({ message }: { message: string }) {
+  if (!message) return null;
+  return (
+    <p
+      role="alert"
+      className="rounded-xl border border-sale/30 bg-sale/5 p-3 text-xs font-medium text-sale"
+    >
+      {message}
+    </p>
+  );
+}
+
 /* ==================== SLIDES TAB ==================== */
 export function AdminSlidesTab() {
-  const [slides] = useStoreData(getSlides, SEED_SLIDES);
+  const [slides] = useSlides();
   const [editing, setEditing] = useState<HeroSlide | null>(null);
+  const { busy, error, run } = useAdminMutation();
 
   const startNew = () => {
     setEditing({
@@ -94,8 +121,7 @@ export function AdminSlidesTab() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    saveSlide(editing);
-    setEditing(null);
+    void run(() => saveSlide(editing), () => setEditing(null));
   };
 
   return (
@@ -117,6 +143,8 @@ export function AdminSlidesTab() {
         </button>
       </div>
 
+      <AdminError message={error} />
+
       {editing && (
         <form
           onSubmit={handleSave}
@@ -124,6 +152,7 @@ export function AdminSlidesTab() {
         >
           <h3 className="text-lg font-semibold text-ink">Редактор слайда</h3>
           <ImageInputField
+            folder="slides"
             value={editing.image}
             onChange={(image) => setEditing({ ...editing, image })}
           />
@@ -177,9 +206,10 @@ export function AdminSlidesTab() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white"
+              disabled={busy}
+              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
             >
-              Сохранить
+              {busy ? "Сохранение..." : "Сохранить"}
             </button>
             <button
               type="button"
@@ -229,7 +259,9 @@ export function AdminSlidesTab() {
               </button>
               <button
                 type="button"
-                onClick={() => deleteSlide(slide.id)}
+                onClick={() => {
+                  if (window.confirm("Удалить слайд?")) void run(() => deleteSlide(slide.id));
+                }}
                 className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium text-sale hover:border-sale"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -245,8 +277,9 @@ export function AdminSlidesTab() {
 
 /* ==================== BESTSELLERS TAB ==================== */
 export function AdminBestsellersTab() {
-  const [products] = useStoreData(getProducts, SEED_PRODUCTS);
+  const [products] = useProducts();
   const [search, setSearch] = useState("");
+  const { busy, error, run } = useAdminMutation();
 
   const filtered = products.filter((p) =>
     p.name.toLowerCase().includes(search.trim().toLowerCase())
@@ -276,6 +309,8 @@ export function AdminBestsellersTab() {
         </div>
       </div>
 
+      <AdminError message={error} />
+
       <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
         {filtered.map((p) => (
           <div
@@ -303,8 +338,11 @@ export function AdminBestsellersTab() {
 
             <button
               type="button"
+              disabled={busy}
               onClick={() =>
-                saveProduct({ ...p, isBestseller: !p.isBestseller })
+                void run(() =>
+                  saveProduct({ ...p, isBestseller: !p.isBestseller })
+                )
               }
               className={`h-9 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors ${
                 p.isBestseller
@@ -330,8 +368,9 @@ function makeEmptyBlogBlock(type: BlogBlock["type"]): BlogBlock {
 }
 
 export function AdminBlogTab() {
-  const [posts] = useStoreData(getBlogPosts, SEED_BLOG_POSTS);
+  const [posts] = useBlogPosts();
   const [editing, setEditing] = useState<BlogPost | null>(null);
+  const { busy, error, run } = useAdminMutation();
   const [blocks, setBlocks] = useState<BlogBlock[]>([]);
 
   const startNew = () => {
@@ -377,16 +416,22 @@ export function AdminBlogTab() {
     const derivedContent = blogBlocksToContent(cleanBlocks);
     const cleanSlug = editing.slug.trim() || slugify(editing.title);
 
-    saveBlogPost({
-      ...editing,
-      slug: cleanSlug,
-      blocks: cleanBlocks,
-      content: derivedContent || editing.content,
-      metaTitle: editing.metaTitle.trim() || `${editing.title} — DEPRO HOME`,
-      metaDescription: editing.metaDescription.trim() || editing.excerpt,
-    });
-    setEditing(null);
-    setBlocks([]);
+    void run(
+      () =>
+        saveBlogPost({
+          ...editing,
+          slug: cleanSlug,
+          blocks: cleanBlocks,
+          content: derivedContent || editing.content,
+          metaTitle:
+            editing.metaTitle.trim() || `${editing.title} — DEPRO HOME`,
+          metaDescription: editing.metaDescription.trim() || editing.excerpt,
+        }),
+      () => {
+        setEditing(null);
+        setBlocks([]);
+      }
+    );
   };
 
   return (
@@ -408,6 +453,8 @@ export function AdminBlogTab() {
           Добавить статью
         </button>
       </div>
+
+      <AdminError message={error} />
 
       {editing && (
         <form
@@ -478,6 +525,7 @@ export function AdminBlogTab() {
           </div>
 
           <ImageInputField
+            folder="blog"
             label="Обложка статьи (для карточки в списке)"
             value={editing.image}
             onChange={(image) => setEditing({ ...editing, image })}
@@ -652,6 +700,7 @@ export function AdminBlogTab() {
                   {block.type === "image" && (
                     <div className="space-y-2">
                       <ImageInputField
+                        folder="blog"
                         label="Фотография в статье"
                         value={block.url}
                         onChange={(url) =>
@@ -690,9 +739,10 @@ export function AdminBlogTab() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white"
+              disabled={busy}
+              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
             >
-              Сохранить
+              {busy ? "Сохранение..." : "Сохранить"}
             </button>
             <button
               type="button"
@@ -733,7 +783,9 @@ export function AdminBlogTab() {
               </button>
               <button
                 type="button"
-                onClick={() => deleteBlogPost(post.id)}
+                onClick={() => {
+                  if (window.confirm("Удалить статью?")) void run(() => deleteBlogPost(post.id));
+                }}
                 className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium text-sale"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -749,7 +801,7 @@ export function AdminBlogTab() {
 
 /* ==================== ABOUT TAB ==================== */
 export function AdminAboutTab() {
-  const [storedAbout] = useStoreData(getAbout, SEED_ABOUT);
+  const [storedAbout] = useAbout();
   const [savedMsg, setSavedMsg] = useState(false);
 
   return (
@@ -786,10 +838,11 @@ function AdminAboutForm({
 
   const sections = form.sections ?? [];
 
+  const { busy, error, run } = useAdminMutation();
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    saveAbout(form);
-    onSaved();
+    void run(() => saveAbout(form), onSaved);
   };
 
   return (
@@ -806,11 +859,18 @@ function AdminAboutForm({
         </div>
         <button
           type="submit"
-          className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover"
+          disabled={busy}
+          className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
         >
-          {savedMsg ? "Сохранено ✓" : "Сохранить изменения"}
+          {busy
+            ? "Сохранение..."
+            : savedMsg
+              ? "Сохранено ✓"
+              : "Сохранить изменения"}
         </button>
       </div>
+
+      <AdminError message={error} />
 
       <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border bg-surface p-6 md:grid-cols-2">
         <div className="md:col-span-2">
@@ -1010,6 +1070,7 @@ function AdminAboutForm({
               />
 
               <ImageInputField
+                folder="about"
                 label="Фотография секции"
                 value={sec.image}
                 onChange={(image) => {
@@ -1096,6 +1157,7 @@ function AdminAboutForm({
                 className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs"
               />
               <ImageInputField
+                folder="about"
                 label="Фото материала"
                 value={m.image ?? ""}
                 onChange={(image) => {
@@ -1125,8 +1187,9 @@ function AdminAboutForm({
 
 /* ==================== REVIEWS TAB ==================== */
 export function AdminReviewsTab() {
-  const [reviews] = useStoreData(getReviews, SEED_REVIEWS);
+  const [reviews] = useReviews();
   const [editing, setEditing] = useState<Review | null>(null);
+  const { busy, error, run } = useAdminMutation();
 
   const startNew = () => {
     setEditing({
@@ -1142,8 +1205,7 @@ export function AdminReviewsTab() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    saveReview(editing);
-    setEditing(null);
+    void run(() => saveReview(editing), () => setEditing(null));
   };
 
   return (
@@ -1164,6 +1226,8 @@ export function AdminReviewsTab() {
           Добавить отзыв
         </button>
       </div>
+
+      <AdminError message={error} />
 
       {editing && (
         <form
@@ -1220,9 +1284,10 @@ export function AdminReviewsTab() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white"
+              disabled={busy}
+              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
             >
-              Сохранить
+              {busy ? "Сохранение..." : "Сохранить"}
             </button>
             <button
               type="button"
@@ -1265,7 +1330,9 @@ export function AdminReviewsTab() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteReview(r.id)}
+                  onClick={() => {
+                  if (window.confirm("Удалить отзыв?")) void run(() => deleteReview(r.id));
+                }}
                   className="h-8 rounded-lg border border-border px-3 font-medium text-sale"
                 >
                   Удалить
@@ -1281,11 +1348,13 @@ export function AdminReviewsTab() {
 
 /* ==================== GALLERY TAB ==================== */
 export function AdminGalleryTab() {
-  const [items] = useStoreData(getGallery, SEED_GALLERY);
+  const [items] = useGallery();
   const [editing, setEditing] = useState<GalleryItem | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [newUrl, setNewUrl] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const { busy, error, run } = useAdminMutation();
 
   const startNew = () => {
     setEditing({
@@ -1317,11 +1386,16 @@ export function AdminGalleryTab() {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
     setUploading(true);
+    setUploadError("");
     try {
-      const encoded = await Promise.all(
-        files.map((f) => compressImageFile(f, 1200, 0.75))
+      const urls = await Promise.all(
+        files.map((f) => uploadImageToStorage(f, "gallery"))
       );
-      setPhotos((prev) => [...prev, ...encoded]);
+      setPhotos((prev) => [...prev, ...urls]);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Не удалось загрузить фото."
+      );
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -1332,13 +1406,18 @@ export function AdminGalleryTab() {
     e.preventDefault();
     if (!editing) return;
     const cleanPhotos = photos.map((p) => p.trim()).filter(Boolean);
-    saveGalleryItem({
-      ...editing,
-      image: cleanPhotos[0] ?? "",
-      images: cleanPhotos,
-    });
-    setEditing(null);
-    setPhotos([]);
+    void run(
+      () =>
+        saveGalleryItem({
+          ...editing,
+          image: cleanPhotos[0] ?? "",
+          images: cleanPhotos,
+        }),
+      () => {
+        setEditing(null);
+        setPhotos([]);
+      }
+    );
   };
 
   return (
@@ -1360,6 +1439,8 @@ export function AdminGalleryTab() {
           Добавить работу
         </button>
       </div>
+
+      <AdminError message={error} />
 
       {editing && (
         <form
@@ -1410,16 +1491,20 @@ export function AdminGalleryTab() {
               </button>
               <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover">
                 <Upload className="h-4 w-4" />
-                <span>{uploading ? "Сжатие..." : "Загрузить файлы"}</span>
+                <span>
+                  {uploading ? "Сжатие и загрузка..." : "Загрузить файлы"}
+                </span>
                 <input
                   type="file"
                   accept="image/*"
                   multiple
+                  disabled={uploading}
                   onChange={handleUploadFiles}
                   className="hidden"
                 />
               </label>
             </div>
+            <AdminError message={uploadError} />
 
             {photos.length > 0 && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1492,9 +1577,10 @@ export function AdminGalleryTab() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white"
+              disabled={busy || uploading}
+              className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
             >
-              Сохранить
+              {busy ? "Сохранение..." : "Сохранить"}
             </button>
             <button
               type="button"
@@ -1547,7 +1633,9 @@ export function AdminGalleryTab() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteGalleryItem(item.id)}
+                  onClick={() => {
+                  if (window.confirm("Удалить работу галереи?")) void run(() => deleteGalleryItem(item.id));
+                }}
                   className="h-8 rounded-lg border border-border px-3 text-xs font-medium text-sale"
                 >
                   Удалить
@@ -1563,7 +1651,13 @@ export function AdminGalleryTab() {
 
 /* ==================== ORDERS TAB ==================== */
 export function AdminOrdersTab() {
-  const [orders] = useStoreData(getOrders, SEED_ORDERS);
+  const [orders, , loadError] = useOrders();
+  const { busy, error, run } = useAdminMutation();
+
+  useEffect(() => {
+    // Заявки приходят с витрины в любой момент — всегда подтягиваем свежий список
+    void refreshOrders().catch(() => undefined);
+  }, []);
 
   const statusLabels: Record<OrderRequest["status"], string> = {
     new: "Новая",
@@ -1573,12 +1667,25 @@ export function AdminOrdersTab() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-ink">Заявки с сайта</h2>
-        <p className="text-sm text-ink-secondary">
-          Все заказы, отправленные через форму «Заказать» на страницах товаров.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-ink">Заявки с сайта</h2>
+          <p className="text-sm text-ink-secondary">
+            Все заказы, отправленные через форму «Заказать» и корзину. Новые
+            заявки также приходят в Telegram.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void run(() => refreshOrders())}
+          className="h-10 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-ink hover:border-ink disabled:opacity-60"
+        >
+          {busy ? "Обновление..." : "Обновить"}
+        </button>
       </div>
+
+      <AdminError message={error || loadError || ""} />
 
       {orders.length === 0 ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-ink-secondary">
@@ -1618,12 +1725,11 @@ export function AdminOrdersTab() {
               <div className="flex items-center gap-2">
                 <select
                   value={o.status}
-                  onChange={(e) =>
-                    updateOrderStatus(
-                      o.id,
-                      e.target.value as OrderRequest["status"]
-                    )
-                  }
+                  disabled={busy}
+                  onChange={(e) => {
+                    const status = e.target.value as OrderRequest["status"];
+                    void run(() => updateOrderStatus(o.id, status));
+                  }}
                   className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-medium text-ink"
                 >
                   {(
@@ -1636,7 +1742,12 @@ export function AdminOrdersTab() {
                 </select>
                 <button
                   type="button"
-                  onClick={() => deleteOrder(o.id)}
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`Удалить заявку от ${o.customerName}?`)) {
+                      void run(() => deleteOrder(o.id));
+                    }
+                  }}
                   aria-label="Удалить заявку"
                   className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-sale hover:border-sale"
                 >

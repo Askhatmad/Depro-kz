@@ -2,15 +2,41 @@ import {
   SEED_ABOUT,
   SEED_BLOG_POSTS,
   SEED_GALLERY,
-  SEED_ORDERS,
   SEED_PRODUCTS,
   SEED_REVIEWS,
   SEED_SLIDES,
 } from "./seed";
+import { getSupabaseBrowserClient, isSupabaseConfigured } from "./supabase/client";
+import {
+  AboutContentRow,
+  BlogPostRow,
+  CategoryRow,
+  GalleryItemRow,
+  HeroSlideRow,
+  mapAboutRow,
+  mapBlogPostRow,
+  mapCategoryRow,
+  mapGalleryRow,
+  mapHeroSlideRow,
+  mapOrderRow,
+  mapProductRow,
+  mapReviewRow,
+  OrderRow,
+  ProductRow,
+  ReviewRow,
+  toAboutRow,
+  toBlogPostRow,
+  toCategoryRow,
+  toGalleryRow,
+  toHeroSlideRow,
+  toProductRow,
+  toReviewRow,
+} from "./supabase/mappers";
 import {
   AboutContent,
   BlogPost,
   CartItem,
+  CategoryMeta,
   GalleryItem,
   HeroSlide,
   Locale,
@@ -18,16 +44,9 @@ import {
   Product,
   Review,
 } from "./types";
+import { CATEGORIES } from "./utils";
 
-const KEYS = {
-  seeded: "depro_seeded_v1",
-  products: "depro_products_v1",
-  slides: "depro_slides_v1",
-  posts: "depro_posts_v1",
-  about: "depro_about_v1",
-  reviews: "depro_reviews_v1",
-  gallery: "depro_gallery_v1",
-  orders: "depro_orders_v1",
+const LOCAL_KEYS = {
   cart: "depro_cart_v1",
   favorites: "depro_favorites_v1",
   locale: "depro_lang_v1",
@@ -35,241 +54,531 @@ const KEYS = {
 
 export const STORE_EVENT = "depro-store-updated";
 
+export type StoreCollectionKey =
+  | "categories"
+  | "products"
+  | "slides"
+  | "posts"
+  | "about"
+  | "reviews"
+  | "gallery"
+  | "orders";
+
+const cache: Partial<{
+  categories: CategoryMeta[];
+  products: Product[];
+  slides: HeroSlide[];
+  posts: BlogPost[];
+  about: AboutContent;
+  reviews: Review[];
+  gallery: GalleryItem[];
+  orders: OrderRequest[];
+}> = {};
+
+const inflight: Partial<Record<StoreCollectionKey, Promise<unknown>>> = {};
+
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
 function isBrowser(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  return typeof window !== "undefined";
 }
 
-function notifyStoreChanged(): void {
+function hasLocalStorage(): boolean {
+  return isBrowser() && typeof window.localStorage !== "undefined";
+}
+
+function notifyStoreChanged(key?: string): void {
   if (!isBrowser()) return;
-  window.dispatchEvent(new Event(STORE_EVENT));
+  window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key } }));
 }
 
-function readCollection<T>(key: string, fallback: T): T {
-  if (!isBrowser()) return clone(fallback);
+export function getCachedCollection<T>(key: StoreCollectionKey): T | undefined {
+  return cache[key] as T | undefined;
+}
+
+async function loadWithCache<T>(
+  key: StoreCollectionKey,
+  loader: () => Promise<T>,
+  force = false
+): Promise<T> {
+  if (!force && cache[key] !== undefined) {
+    return cache[key] as T;
+  }
+  if (!force && inflight[key]) {
+    return inflight[key] as Promise<T>;
+  }
+  const promise = loader()
+    .then((value) => {
+      (cache as Record<string, unknown>)[key] = value;
+      return value;
+    })
+    .finally(() => {
+      delete inflight[key];
+    });
+  inflight[key] = promise;
+  return promise;
+}
+
+// --- Categories (Supabase + static fallback) ---
+export async function fetchCategories(force = false): Promise<CategoryMeta[]> {
+  return loadWithCache(
+    "categories",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(CATEGORIES);
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data, error } = await supabase
+          .from("categories")
+          .select("*")
+          .order("sort_order", { ascending: true });
+        if (error || !data || data.length === 0) {
+          return clone(CATEGORIES);
+        }
+        return (data as CategoryRow[]).map(mapCategoryRow);
+      } catch {
+        return clone(CATEGORIES);
+      }
+    },
+    force
+  );
+}
+
+// --- Products ---
+export async function fetchProducts(force = false): Promise<Product[]> {
+  return loadWithCache(
+    "products",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(SEED_PRODUCTS);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) {
+        console.error("Failed to fetch products:", error);
+        return clone(SEED_PRODUCTS);
+      }
+      return ((data as ProductRow[]) ?? []).map(mapProductRow);
+    },
+    force
+  );
+}
+
+export async function saveProduct(product: Product): Promise<Product[]> {
+  const supabase = getSupabaseBrowserClient();
+  const row = toProductRow(product);
+  const { data, error } = await supabase
+    .from("products")
+    .upsert(row, { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось сохранить товар: ${error.message}`);
+  }
+  const saved = mapProductRow(data as ProductRow);
+  const prev = cache.products ?? [];
+  const exists = prev.some((p) => p.id === saved.id);
+  const next = exists
+    ? prev.map((p) => (p.id === saved.id ? saved : p))
+    : [saved, ...prev];
+  cache.products = next;
+  notifyStoreChanged("products");
+  return next;
+}
+
+export async function deleteProduct(id: string): Promise<Product[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить товар: ${error.message}`);
+  }
+  const next = (cache.products ?? []).filter((p) => p.id !== id);
+  cache.products = next;
+  notifyStoreChanged("products");
+  return next;
+}
+
+// --- Hero Slides ---
+export async function fetchSlides(force = false): Promise<HeroSlide[]> {
+  return loadWithCache(
+    "slides",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(SEED_SLIDES);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("hero_slides")
+        .select("*")
+        .order("sort_order", { ascending: true });
+      if (error) {
+        console.error("Failed to fetch slides:", error);
+        return clone(SEED_SLIDES);
+      }
+      return ((data as HeroSlideRow[]) ?? []).map(mapHeroSlideRow);
+    },
+    force
+  );
+}
+
+export async function saveSlide(slide: HeroSlide): Promise<HeroSlide[]> {
+  const supabase = getSupabaseBrowserClient();
+  const row = toHeroSlideRow(slide);
+  const { data, error } = await supabase
+    .from("hero_slides")
+    .upsert(row, { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось сохранить слайд: ${error.message}`);
+  }
+  const saved = mapHeroSlideRow(data as HeroSlideRow);
+  const prev = cache.slides ?? [];
+  const exists = prev.some((s) => s.id === saved.id);
+  const next = exists
+    ? prev.map((s) => (s.id === saved.id ? saved : s))
+    : [...prev, saved];
+  next.sort((a, b) => a.order - b.order);
+  cache.slides = next;
+  notifyStoreChanged("slides");
+  return next;
+}
+
+export async function deleteSlide(id: string): Promise<HeroSlide[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("hero_slides").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить слайд: ${error.message}`);
+  }
+  const next = (cache.slides ?? []).filter((s) => s.id !== id);
+  cache.slides = next;
+  notifyStoreChanged("slides");
+  return next;
+}
+
+// --- Blog Posts ---
+export async function fetchBlogPosts(force = false): Promise<BlogPost[]> {
+  return loadWithCache(
+    "posts",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(SEED_BLOG_POSTS);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("blog_posts")
+        .select("*")
+        .order("published_at", { ascending: false });
+      if (error) {
+        console.error("Failed to fetch blog posts:", error);
+        return clone(SEED_BLOG_POSTS);
+      }
+      return ((data as BlogPostRow[]) ?? []).map(mapBlogPostRow);
+    },
+    force
+  );
+}
+
+export async function saveBlogPost(post: BlogPost): Promise<BlogPost[]> {
+  const supabase = getSupabaseBrowserClient();
+  const row = toBlogPostRow(post);
+  const { data, error } = await supabase
+    .from("blog_posts")
+    .upsert(row, { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось сохранить статью: ${error.message}`);
+  }
+  const saved = mapBlogPostRow(data as BlogPostRow);
+  const prev = cache.posts ?? [];
+  const exists = prev.some((p) => p.id === saved.id);
+  const next = exists
+    ? prev.map((p) => (p.id === saved.id ? saved : p))
+    : [saved, ...prev];
+  cache.posts = next;
+  notifyStoreChanged("posts");
+  return next;
+}
+
+export async function deleteBlogPost(id: string): Promise<BlogPost[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("blog_posts").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить статью: ${error.message}`);
+  }
+  const next = (cache.posts ?? []).filter((p) => p.id !== id);
+  cache.posts = next;
+  notifyStoreChanged("posts");
+  return next;
+}
+
+// --- About ---
+export async function fetchAbout(force = false): Promise<AboutContent> {
+  return loadWithCache(
+    "about",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(SEED_ABOUT);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("about_content")
+        .select("*")
+        .eq("id", "main")
+        .maybeSingle();
+      if (error) {
+        console.error("Failed to fetch about content:", error);
+        return clone(SEED_ABOUT);
+      }
+      if (!data) {
+        return clone(SEED_ABOUT);
+      }
+      return mapAboutRow(data as AboutContentRow);
+    },
+    force
+  );
+}
+
+export async function saveAbout(about: AboutContent): Promise<AboutContent> {
+  const supabase = getSupabaseBrowserClient();
+  const row = toAboutRow(about);
+  const { data, error } = await supabase
+    .from("about_content")
+    .upsert(row, { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось сохранить раздел «О компании»: ${error.message}`);
+  }
+  const saved = mapAboutRow(data as AboutContentRow);
+  cache.about = saved;
+  notifyStoreChanged("about");
+  return saved;
+}
+
+// --- Reviews ---
+export async function fetchReviews(force = false): Promise<Review[]> {
+  return loadWithCache(
+    "reviews",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(SEED_REVIEWS);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("reviews")
+        .select("*")
+        .order("review_date", { ascending: false });
+      if (error) {
+        console.error("Failed to fetch reviews:", error);
+        return clone(SEED_REVIEWS);
+      }
+      return ((data as ReviewRow[]) ?? []).map(mapReviewRow);
+    },
+    force
+  );
+}
+
+export async function saveReview(review: Review): Promise<Review[]> {
+  const supabase = getSupabaseBrowserClient();
+  const row = toReviewRow(review);
+  const { data, error } = await supabase
+    .from("reviews")
+    .upsert(row, { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось сохранить отзыв: ${error.message}`);
+  }
+  const saved = mapReviewRow(data as ReviewRow);
+  const prev = cache.reviews ?? [];
+  const exists = prev.some((r) => r.id === saved.id);
+  const next = exists
+    ? prev.map((r) => (r.id === saved.id ? saved : r))
+    : [saved, ...prev];
+  cache.reviews = next;
+  notifyStoreChanged("reviews");
+  return next;
+}
+
+export async function deleteReview(id: string): Promise<Review[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("reviews").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить отзыв: ${error.message}`);
+  }
+  const next = (cache.reviews ?? []).filter((r) => r.id !== id);
+  cache.reviews = next;
+  notifyStoreChanged("reviews");
+  return next;
+}
+
+// --- Gallery ---
+export async function fetchGallery(force = false): Promise<GalleryItem[]> {
+  return loadWithCache(
+    "gallery",
+    async () => {
+      if (!isSupabaseConfigured()) return clone(SEED_GALLERY);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("gallery_items")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) {
+        console.error("Failed to fetch gallery:", error);
+        return clone(SEED_GALLERY);
+      }
+      return ((data as GalleryItemRow[]) ?? []).map(mapGalleryRow);
+    },
+    force
+  );
+}
+
+export async function saveGalleryItem(item: GalleryItem): Promise<GalleryItem[]> {
+  const supabase = getSupabaseBrowserClient();
+  const row = toGalleryRow(item);
+  const { data, error } = await supabase
+    .from("gallery_items")
+    .upsert(row, { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось сохранить работу галереи: ${error.message}`);
+  }
+  const saved = mapGalleryRow(data as GalleryItemRow);
+  const prev = cache.gallery ?? [];
+  const exists = prev.some((g) => g.id === saved.id);
+  const next = exists
+    ? prev.map((g) => (g.id === saved.id ? saved : g))
+    : [saved, ...prev];
+  cache.gallery = next;
+  notifyStoreChanged("gallery");
+  return next;
+}
+
+export async function deleteGalleryItem(id: string): Promise<GalleryItem[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("gallery_items").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить работу галереи: ${error.message}`);
+  }
+  const next = (cache.gallery ?? []).filter((g) => g.id !== id);
+  cache.gallery = next;
+  notifyStoreChanged("gallery");
+  return next;
+}
+
+// --- Orders (Admin read/update/delete; public creation goes through POST /api/orders) ---
+export async function fetchOrders(force = false): Promise<OrderRequest[]> {
+  return loadWithCache(
+    "orders",
+    async () => {
+      if (!isSupabaseConfigured()) return [];
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) {
+        throw new Error(`Не удалось загрузить заявки: ${error.message}`);
+      }
+      return ((data as OrderRow[]) ?? []).map(mapOrderRow);
+    },
+    force
+  );
+}
+
+export async function updateOrderStatus(
+  id: string,
+  status: OrderRequest["status"]
+): Promise<OrderRequest[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .update({ status })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(`Не удалось обновить статус заявки: ${error.message}`);
+  }
+  const updated = mapOrderRow(data as OrderRow);
+  const next = (cache.orders ?? []).map((o) => (o.id === id ? updated : o));
+  cache.orders = next;
+  notifyStoreChanged("orders");
+  return next;
+}
+
+export async function deleteOrder(id: string): Promise<OrderRequest[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.from("orders").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить заявку: ${error.message}`);
+  }
+  const next = (cache.orders ?? []).filter((o) => o.id !== id);
+  cache.orders = next;
+  notifyStoreChanged("orders");
+  return next;
+}
+
+// --- Admin-only: seed starter catalog & content into Supabase ---
+export async function seedDatabaseFromDefaults(): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+
+  const categoryRows = CATEGORIES.map((c, idx) => toCategoryRow(c, idx + 1));
+  const productRows = SEED_PRODUCTS.map(toProductRow);
+  const slideRows = SEED_SLIDES.map(toHeroSlideRow);
+  const postRows = SEED_BLOG_POSTS.map(toBlogPostRow);
+  const reviewRows = SEED_REVIEWS.map(toReviewRow);
+  const galleryRows = SEED_GALLERY.map(toGalleryRow);
+  const aboutRow = toAboutRow(SEED_ABOUT);
+
+  const results = await Promise.all([
+    supabase.from("categories").upsert(categoryRows, { onConflict: "id" }),
+    supabase.from("products").upsert(productRows, { onConflict: "id" }),
+    supabase.from("hero_slides").upsert(slideRows, { onConflict: "id" }),
+    supabase.from("blog_posts").upsert(postRows, { onConflict: "id" }),
+    supabase.from("reviews").upsert(reviewRows, { onConflict: "id" }),
+    supabase.from("gallery_items").upsert(galleryRows, { onConflict: "id" }),
+    supabase.from("about_content").upsert(aboutRow, { onConflict: "id" }),
+  ]);
+
+  const firstError = results.find((r) => r.error)?.error;
+  if (firstError) {
+    throw new Error(`Ошибка загрузки стартовых данных: ${firstError.message}`);
+  }
+
+  cache.categories = clone(CATEGORIES);
+  cache.products = clone(SEED_PRODUCTS);
+  cache.slides = clone(SEED_SLIDES);
+  cache.posts = clone(SEED_BLOG_POSTS);
+  cache.reviews = clone(SEED_REVIEWS);
+  cache.gallery = clone(SEED_GALLERY);
+  cache.about = clone(SEED_ABOUT);
+
+  notifyStoreChanged();
+}
+
+// --- Personal browser-local state (Cart, Favorites, Locale) ---
+function readLocalCollection<T>(key: string, fallback: T): T {
+  if (!hasLocalStorage()) return clone(fallback);
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) {
-      window.localStorage.setItem(key, JSON.stringify(fallback));
-      return clone(fallback);
-    }
+    if (!raw) return clone(fallback);
     return JSON.parse(raw) as T;
   } catch {
     return clone(fallback);
   }
 }
 
-function writeCollection<T>(key: string, data: T): void {
-  if (!isBrowser()) return;
+function writeLocalCollection<T>(key: string, data: T): void {
+  if (!hasLocalStorage()) return;
   try {
     window.localStorage.setItem(key, JSON.stringify(data));
-    notifyStoreChanged();
+    notifyStoreChanged(key);
   } catch (err) {
     console.error("Failed to save to localStorage:", err);
     throw err;
   }
 }
 
-export function ensureSeeded(): void {
-  if (!isBrowser()) return;
-  if (window.localStorage.getItem(KEYS.seeded)) return;
-  window.localStorage.setItem(KEYS.products, JSON.stringify(SEED_PRODUCTS));
-  window.localStorage.setItem(KEYS.slides, JSON.stringify(SEED_SLIDES));
-  window.localStorage.setItem(KEYS.posts, JSON.stringify(SEED_BLOG_POSTS));
-  window.localStorage.setItem(KEYS.about, JSON.stringify(SEED_ABOUT));
-  window.localStorage.setItem(KEYS.reviews, JSON.stringify(SEED_REVIEWS));
-  window.localStorage.setItem(KEYS.gallery, JSON.stringify(SEED_GALLERY));
-  window.localStorage.setItem(KEYS.orders, JSON.stringify(SEED_ORDERS));
-  window.localStorage.setItem(KEYS.seeded, "1");
-}
-
-export function resetDemoData(): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(KEYS.products, JSON.stringify(SEED_PRODUCTS));
-  window.localStorage.setItem(KEYS.slides, JSON.stringify(SEED_SLIDES));
-  window.localStorage.setItem(KEYS.posts, JSON.stringify(SEED_BLOG_POSTS));
-  window.localStorage.setItem(KEYS.about, JSON.stringify(SEED_ABOUT));
-  window.localStorage.setItem(KEYS.reviews, JSON.stringify(SEED_REVIEWS));
-  window.localStorage.setItem(KEYS.gallery, JSON.stringify(SEED_GALLERY));
-  window.localStorage.setItem(KEYS.orders, JSON.stringify(SEED_ORDERS));
-  window.localStorage.setItem(KEYS.seeded, "1");
-  notifyStoreChanged();
-}
-
-// --- Products ---
-export function getProducts(): Product[] {
-  ensureSeeded();
-  return readCollection<Product[]>(KEYS.products, SEED_PRODUCTS);
-}
-
-export function getProductBySlug(slug: string): Product | undefined {
-  return getProducts().find((p) => p.slug === slug);
-}
-
-export function getProductById(id: string): Product | undefined {
-  return getProducts().find((p) => p.id === id);
-}
-
-export function saveProduct(product: Product): Product[] {
-  const list = getProducts();
-  const idx = list.findIndex((p) => p.id === product.id);
-  const next =
-    idx >= 0
-      ? list.map((p) => (p.id === product.id ? product : p))
-      : [product, ...list];
-  writeCollection(KEYS.products, next);
-  return next;
-}
-
-export function deleteProduct(id: string): Product[] {
-  const next = getProducts().filter((p) => p.id !== id);
-  writeCollection(KEYS.products, next);
-  return next;
-}
-
-// --- Hero Slides ---
-export function getSlides(): HeroSlide[] {
-  ensureSeeded();
-  const slides = readCollection<HeroSlide[]>(KEYS.slides, SEED_SLIDES);
-  return [...slides].sort((a, b) => a.order - b.order);
-}
-
-export function saveSlide(slide: HeroSlide): HeroSlide[] {
-  const list = getSlides();
-  const idx = list.findIndex((s) => s.id === slide.id);
-  const next =
-    idx >= 0
-      ? list.map((s) => (s.id === slide.id ? slide : s))
-      : [...list, slide];
-  next.sort((a, b) => a.order - b.order);
-  writeCollection(KEYS.slides, next);
-  return next;
-}
-
-export function deleteSlide(id: string): HeroSlide[] {
-  const next = getSlides().filter((s) => s.id !== id);
-  writeCollection(KEYS.slides, next);
-  return next;
-}
-
-// --- Blog Posts ---
-export function getBlogPosts(): BlogPost[] {
-  ensureSeeded();
-  return readCollection<BlogPost[]>(KEYS.posts, SEED_BLOG_POSTS);
-}
-
-export function getBlogPostBySlug(slug: string): BlogPost | undefined {
-  return getBlogPosts().find((p) => p.slug === slug);
-}
-
-export function saveBlogPost(post: BlogPost): BlogPost[] {
-  const list = getBlogPosts();
-  const idx = list.findIndex((p) => p.id === post.id);
-  const next =
-    idx >= 0
-      ? list.map((p) => (p.id === post.id ? post : p))
-      : [post, ...list];
-  writeCollection(KEYS.posts, next);
-  return next;
-}
-
-export function deleteBlogPost(id: string): BlogPost[] {
-  const next = getBlogPosts().filter((p) => p.id !== id);
-  writeCollection(KEYS.posts, next);
-  return next;
-}
-
-// --- About ---
-export function getAbout(): AboutContent {
-  ensureSeeded();
-  return readCollection<AboutContent>(KEYS.about, SEED_ABOUT);
-}
-
-export function saveAbout(about: AboutContent): AboutContent {
-  writeCollection(KEYS.about, about);
-  return about;
-}
-
-// --- Reviews ---
-export function getReviews(): Review[] {
-  ensureSeeded();
-  return readCollection<Review[]>(KEYS.reviews, SEED_REVIEWS);
-}
-
-export function saveReview(review: Review): Review[] {
-  const list = getReviews();
-  const idx = list.findIndex((r) => r.id === review.id);
-  const next =
-    idx >= 0
-      ? list.map((r) => (r.id === review.id ? review : r))
-      : [review, ...list];
-  writeCollection(KEYS.reviews, next);
-  return next;
-}
-
-export function deleteReview(id: string): Review[] {
-  const next = getReviews().filter((r) => r.id !== id);
-  writeCollection(KEYS.reviews, next);
-  return next;
-}
-
-// --- Gallery ---
-export function getGallery(): GalleryItem[] {
-  ensureSeeded();
-  return readCollection<GalleryItem[]>(KEYS.gallery, SEED_GALLERY);
-}
-
-export function saveGalleryItem(item: GalleryItem): GalleryItem[] {
-  const list = getGallery();
-  const idx = list.findIndex((g) => g.id === item.id);
-  const next =
-    idx >= 0
-      ? list.map((g) => (g.id === item.id ? item : g))
-      : [item, ...list];
-  writeCollection(KEYS.gallery, next);
-  return next;
-}
-
-export function deleteGalleryItem(id: string): GalleryItem[] {
-  const next = getGallery().filter((g) => g.id !== id);
-  writeCollection(KEYS.gallery, next);
-  return next;
-}
-
-// --- Orders ---
-export function getOrders(): OrderRequest[] {
-  ensureSeeded();
-  return readCollection<OrderRequest[]>(KEYS.orders, SEED_ORDERS);
-}
-
-export function saveOrder(order: OrderRequest): OrderRequest[] {
-  const list = getOrders();
-  const next = [order, ...list];
-  writeCollection(KEYS.orders, next);
-  return next;
-}
-
-export function updateOrderStatus(
-  id: string,
-  status: OrderRequest["status"]
-): OrderRequest[] {
-  const next = getOrders().map((o) => (o.id === id ? { ...o, status } : o));
-  writeCollection(KEYS.orders, next);
-  return next;
-}
-
-export function deleteOrder(id: string): OrderRequest[] {
-  const next = getOrders().filter((o) => o.id !== id);
-  writeCollection(KEYS.orders, next);
-  return next;
-}
-
-// --- Cart ---
 export function getCart(): CartItem[] {
-  return readCollection<CartItem[]>(KEYS.cart, []);
+  return readLocalCollection<CartItem[]>(LOCAL_KEYS.cart, []);
 }
 
 export function addToCart(
@@ -287,7 +596,7 @@ export function addToCart(
           : item
       )
     : [...list, { key, productId, sizeLabel, quantity }];
-  writeCollection(KEYS.cart, next);
+  writeLocalCollection(LOCAL_KEYS.cart, next);
   return next;
 }
 
@@ -299,24 +608,23 @@ export function updateCartQuantity(key: string, quantity: number): CartItem[] {
       : list.map((item) =>
           item.key === key ? { ...item, quantity } : item
         );
-  writeCollection(KEYS.cart, next);
+  writeLocalCollection(LOCAL_KEYS.cart, next);
   return next;
 }
 
 export function removeFromCart(key: string): CartItem[] {
   const next = getCart().filter((item) => item.key !== key);
-  writeCollection(KEYS.cart, next);
+  writeLocalCollection(LOCAL_KEYS.cart, next);
   return next;
 }
 
 export function clearCart(): CartItem[] {
-  writeCollection(KEYS.cart, []);
+  writeLocalCollection(LOCAL_KEYS.cart, []);
   return [];
 }
 
-// --- Favorites ---
 export function getFavorites(): string[] {
-  return readCollection<string[]>(KEYS.favorites, []);
+  return readLocalCollection<string[]>(LOCAL_KEYS.favorites, []);
 }
 
 export function toggleFavorite(productId: string): string[] {
@@ -325,19 +633,63 @@ export function toggleFavorite(productId: string): string[] {
   const next = exists
     ? list.filter((id) => id !== productId)
     : [productId, ...list];
-  writeCollection(KEYS.favorites, next);
+  writeLocalCollection(LOCAL_KEYS.favorites, next);
   return next;
 }
 
-// --- Locale ---
 export function getStoredLocale(): Locale {
-  if (!isBrowser()) return "ru";
-  const val = window.localStorage.getItem(KEYS.locale);
+  if (!hasLocalStorage()) return "ru";
+  const val = window.localStorage.getItem(LOCAL_KEYS.locale);
   return val === "kz" ? "kz" : "ru";
 }
 
 export function setStoredLocale(locale: Locale): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(KEYS.locale, locale);
-  notifyStoreChanged();
+  if (!hasLocalStorage()) return;
+  window.localStorage.setItem(LOCAL_KEYS.locale, locale);
+  notifyStoreChanged(LOCAL_KEYS.locale);
+}
+
+// --- Public order submission (server route saves to Supabase + notifies Telegram) ---
+export interface SubmitOrderInput {
+  customerName: string;
+  phone: string;
+  productId: string;
+  productName: string;
+  sizeLabel?: string;
+  price: number;
+  comment?: string;
+  items?: { name: string; sizeLabel?: string; quantity: number; lineTotal: number }[];
+}
+
+export async function submitOrder(input: SubmitOrderInput): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+  } catch {
+    throw new Error("NETWORK");
+  }
+  const data = (await res.json().catch(() => null)) as
+    | { ok?: boolean; id?: string; error?: string }
+    | null;
+  if (!res.ok || !data?.ok || !data.id) {
+    throw new Error(data?.error || "Не удалось отправить заявку.");
+  }
+  return data.id;
+}
+
+/** Force-reload orders from Supabase (admin) and notify subscribers */
+export async function refreshOrders(): Promise<OrderRequest[]> {
+  const next = await fetchOrders(true);
+  notifyStoreChanged("orders");
+  return next;
+}
+
+/** Drop admin-only cached data (e.g. after sign-out) */
+export function clearPrivateCache(): void {
+  delete cache.orders;
+  notifyStoreChanged("orders");
 }

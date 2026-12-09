@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { saveOrder } from "@/lib/store";
+import { submitOrder } from "@/lib/store";
 import { formatPrice } from "@/lib/utils";
 
 interface OrderModalProps {
@@ -28,34 +28,49 @@ export function OrderModal({
   const [phone, setPhone] = useState("");
   const [comment, setComment] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !phone.trim()) return;
+    if (submitting || !customerName.trim() || !phone.trim()) return;
 
-    saveOrder({
-      id: `ord-${Date.now()}`,
-      productId,
-      productName,
-      sizeLabel,
-      price,
-      customerName: customerName.trim(),
-      phone: phone.trim(),
-      comment: comment.trim(),
-      createdAt: new Date().toISOString(),
-      status: "new",
-    });
-
-    setSubmitted(true);
-    setCustomerName("");
-    setPhone("");
-    setComment("");
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await submitOrder({
+        productId,
+        productName,
+        sizeLabel,
+        price,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        comment: comment.trim(),
+      });
+      setSubmitted(true);
+      setCustomerName("");
+      setPhone("");
+      setComment("");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && err.message !== "NETWORK"
+          ? err.message
+          : t(
+              "Не удалось отправить заявку. Проверьте интернет и попробуйте ещё раз.",
+              "Өтінімді жіберу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз."
+            )
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleClose = () => {
+    if (submitting) return;
     setSubmitted(false);
+    setSubmitError("");
     onClose();
   };
 
@@ -84,7 +99,7 @@ export function OrderModal({
             </h3>
             <p className="text-sm text-ink-secondary">
               {t(
-                "Менеджер DEPRO HOME свяжется с вами в ближайшее время и подтвердит детали заказа. Заявка также сохранена в админ-панели.",
+                "Менеджер DEPRO HOME свяжется с вами в ближайшее время и подтвердит детали заказа.",
                 "DEPRO HOME менеджері жақын арада сізбен байланысып, тапсырыс мәліметтерін растайды."
               )}
             </p>
@@ -151,11 +166,23 @@ export function OrderModal({
               />
             </div>
 
+            {submitError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-sale/30 bg-sale/5 p-3 text-xs font-medium text-sale"
+              >
+                {submitError}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="h-12 w-full rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary-hover"
+              disabled={submitting}
+              className="h-12 w-full rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {t("Отправить заявку", "Өтінім жіберу")}
+              {submitting
+                ? t("Отправка...", "Жіберілуде...")
+                : t("Отправить заявку", "Өтінім жіберу")}
             </button>
           </form>
         )}

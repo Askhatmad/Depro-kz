@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { Upload } from "lucide-react";
-import { compressImageFile } from "@/lib/utils";
+import { MediaFolder, uploadImageToStorage } from "@/lib/supabase/storage";
 
 interface ImageInputFieldProps {
   value: string;
   onChange: (val: string) => void;
   label?: string;
   placeholder?: string;
+  /** Папка в бакете Supabase Storage «media» */
+  folder?: MediaFolder;
 }
 
 export function ImageInputField({
@@ -16,20 +18,23 @@ export function ImageInputField({
   onChange,
   label = "Изображение (URL или файл)",
   placeholder = "/products/... или https://...",
+  folder = "general",
 }: ImageInputFieldProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || busy) return;
     setBusy(true);
     setError("");
     try {
-      const dataUrl = await compressImageFile(file, 1200, 0.75);
-      onChange(dataUrl);
-    } catch {
-      setError("Не удалось обработать изображение");
+      const url = await uploadImageToStorage(file, folder);
+      onChange(url);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не удалось загрузить изображение"
+      );
     } finally {
       setBusy(false);
       e.target.value = "";
@@ -53,10 +58,11 @@ export function ImageInputField({
         />
         <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-white shrink-0">
           <Upload className="h-4 w-4" />
-          <span>{busy ? "Сжатие..." : "Загрузить фото"}</span>
+          <span>{busy ? "Сжатие и загрузка..." : "Загрузить фото"}</span>
           <input
             type="file"
             accept="image/*"
+            disabled={busy}
             onChange={handleFile}
             className="hidden"
           />

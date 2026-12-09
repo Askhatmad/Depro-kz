@@ -346,44 +346,67 @@ export function buildKaspiUrl(productName: string): string {
   return `https://kaspi.kz/shop/search/?text=${encodeURIComponent(`DEPRO ${productName}`)}`;
 }
 
-/** Compress uploaded image on client to max ~1200px JPEG ~0.75 */
-export function compressImageFile(
+/** Compress and convert an uploaded image in the browser to WebP (maxWidth=1600, quality=0.8) */
+export function compressImageToWebP(
   file: File,
-  maxSize = 1200,
-  quality = 0.75
-): Promise<string> {
+  maxWidth = 1600,
+  quality = 0.8
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("Некорректное изображение"));
-      img.onload = () => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Не удалось декодировать изображение. Проверьте формат файла."));
+    };
+
+    img.onload = () => {
+      try {
         let { width, height } = img;
-        if (width > maxSize || height > maxSize) {
-          if (width >= height) {
-            height = Math.round((height * maxSize) / width);
-            width = maxSize;
-          } else {
-            width = Math.round((width * maxSize) / height);
-            height = maxSize;
-          }
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
         }
+
         const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          reject(new Error("Canvas недоступен"));
+          reject(new Error("Браузер не поддерживает Canvas 2D для сжатия."));
           return;
         }
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.src = String(reader.result);
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error("Не удалось конвертировать изображение в WebP."));
+              return;
+            }
+            if (blob.type !== "image/webp") {
+              reject(new Error("Ваш браузер не поддерживает экспорт в формат WebP."));
+              return;
+            }
+            resolve(blob);
+          },
+          "image/webp",
+          quality
+        );
+      } catch (err) {
+        reject(
+          err instanceof Error
+            ? err
+            : new Error("Ошибка обработки изображения.")
+        );
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     };
-    reader.readAsDataURL(file);
+
+    img.src = objectUrl;
   });
 }

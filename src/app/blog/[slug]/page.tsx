@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getBlogPostBySlugServer } from "@/lib/supabase/queries";
 import { BlogPostView } from "@/components/blog/BlogPostView";
 import { SEED_BLOG_POSTS } from "@/lib/seed";
 
@@ -12,7 +13,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = SEED_BLOG_POSTS.find((p) => p.slug === slug);
+  const post = await getBlogPostBySlugServer(slug);
   if (!post) {
     return {
       title: "Советы экспертов — DEPRO HOME",

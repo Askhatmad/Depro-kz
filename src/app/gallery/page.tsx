@@ -3,17 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { SEED_GALLERY } from "@/lib/seed";
-import { getGallery } from "@/lib/store";
+
 import { GalleryItem } from "@/lib/types";
-import { useStoreData } from "@/lib/useStoreData";
+import { useGallery } from "@/lib/useStoreData";
 import { getGalleryImages } from "@/lib/utils";
 
 const INITIAL_VISIBLE = 4;
 
 export default function GalleryPage() {
   const { t } = useLanguage();
-  const [items] = useStoreData(getGallery, SEED_GALLERY);
+  const [items] = useGallery();
   const [showAll, setShowAll] = useState(false);
   const [activeItem, setActiveItem] = useState<GalleryItem | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);

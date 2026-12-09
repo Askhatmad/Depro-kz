@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { MapPin, MessageCircle, Phone, Clock } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { getAbout } from "@/lib/store";
-import { SEED_ABOUT } from "@/lib/seed";
-import { useStoreData } from "@/lib/useStoreData";
-import { CATEGORIES, getCategoryName } from "@/lib/utils";
+
+import { useAbout, useCategories } from "@/lib/useStoreData";
 
 export function Footer() {
-  const [about] = useStoreData(getAbout, SEED_ABOUT);
+  const [about] = useAbout();
+  const [categories] = useCategories();
   const { locale, t } = useLanguage();
 
   const menuLinks = [
@@ -96,13 +95,13 @@ export function Footer() {
           <div>
             <p className="eyebrow mb-4">{t("Каталог", "Каталог")}</p>
             <ul className="space-y-2.5 text-sm">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <li key={cat.id}>
                   <Link
                     href={`/catalog/${cat.id}`}
                     className="text-white/75 transition-colors hover:text-white"
                   >
-                    {getCategoryName(cat.id, locale)}
+                    {locale === "kz" ? cat.nameKz : cat.name}
                   </Link>
                 </li>
               ))}
@@ -142,8 +141,8 @@ export function Footer() {
           </p>
           <p>
             {t(
-              "Демо-витрина · Цены указаны в тенге (₸)",
-              "Демо-витрина · Бағалар теңгемен (₸) көрсетілген"
+              "Официальный каталог · Цены указаны в тенге (₸)",
+              "Ресми каталог · Бағалар теңгемен (₸) көрсетілген"
             )}
           </p>
         </div>

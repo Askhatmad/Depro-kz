@@ -2,14 +2,13 @@
 
 import { Star } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { SEED_REVIEWS } from "@/lib/seed";
-import { getReviews } from "@/lib/store";
-import { useStoreData } from "@/lib/useStoreData";
+
+import { useReviews } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 export default function ReviewsPage() {
   const { locale, t } = useLanguage();
-  const [reviews] = useStoreData(getReviews, SEED_REVIEWS);
+  const [reviews] = useReviews();
 
   const average =
     reviews.length > 0

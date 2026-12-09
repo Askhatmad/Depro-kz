@@ -4,13 +4,13 @@ import Link from "next/link";
 import { FadeInSection } from "@/components/ui/FadeInSection";
 import { useLanguage } from "@/lib/i18n";
 import { SEED_ABOUT } from "@/lib/seed";
-import { getAbout } from "@/lib/store";
+
 import { AboutSection } from "@/lib/types";
-import { useStoreData } from "@/lib/useStoreData";
+import { useAbout } from "@/lib/useStoreData";
 
 export default function AboutPage() {
   const { t } = useLanguage();
-  const [about] = useStoreData(getAbout, SEED_ABOUT);
+  const [about] = useAbout();
 
   const sections: AboutSection[] =
     about.sections && about.sections.length > 0

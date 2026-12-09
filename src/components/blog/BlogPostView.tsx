@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { SEED_BLOG_POSTS } from "@/lib/seed";
-import { getBlogPosts } from "@/lib/store";
-import { useStoreData } from "@/lib/useStoreData";
+
+import { useBlogPosts } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 interface BlogPostViewProps {
@@ -14,7 +13,7 @@ interface BlogPostViewProps {
 
 export function BlogPostView({ slug }: BlogPostViewProps) {
   const { locale, t } = useLanguage();
-  const [posts] = useStoreData(getBlogPosts, SEED_BLOG_POSTS);
+  const [posts] = useBlogPosts();
   const post = posts.find((p) => p.slug === slug);
 
   if (!post) {
