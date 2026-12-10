@@ -40,11 +40,13 @@ import {
   GalleryItem,
   HeroSlide,
   Locale,
+  OrderItem,
+  OrderKind,
   OrderRequest,
   Product,
   Review,
 } from "./types";
-import { CATEGORIES } from "./utils";
+import { CATEGORIES, setCategoryRegistry } from "./utils";
 
 const LOCAL_KEYS = {
   cart: "depro_cart_v1",
@@ -122,27 +124,113 @@ async function loadWithCache<T>(
 }
 
 // --- Categories (Supabase + static fallback) ---
+async function loadCategories(): Promise<CategoryMeta[]> {
+  if (!isSupabaseConfigured()) return clone(CATEGORIES);
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("categories")
+      .select("*")
+      .order("sort_order", { ascending: true });
+    if (error || !data || data.length === 0) {
+      return clone(CATEGORIES);
+    }
+    return (data as CategoryRow[]).map(mapCategoryRow);
+  } catch {
+    return clone(CATEGORIES);
+  }
+}
+
+function setCategoriesCache(list: CategoryMeta[]): void {
+  cache.categories = list;
+  setCategoryRegistry(list);
+  notifyStoreChanged("categories");
+}
+
 export async function fetchCategories(force = false): Promise<CategoryMeta[]> {
-  return loadWithCache(
-    "categories",
-    async () => {
-      if (!isSupabaseConfigured()) return clone(CATEGORIES);
-      try {
-        const supabase = getSupabaseBrowserClient();
-        const { data, error } = await supabase
-          .from("categories")
-          .select("*")
-          .order("sort_order", { ascending: true });
-        if (error || !data || data.length === 0) {
-          return clone(CATEGORIES);
-        }
-        return (data as CategoryRow[]).map(mapCategoryRow);
-      } catch {
-        return clone(CATEGORIES);
-      }
-    },
-    force
-  );
+  const list = await loadWithCache("categories", loadCategories, force);
+  setCategoryRegistry(list);
+  return list;
+}
+
+/**
+ * Создать или обновить категорию. sortOrder — позиция в списке (1, 2, 3...).
+ * Записываем весь список: если таблица ещё пуста (витрина работает на стартовых
+ * категориях), стартовые категории сохраняются вместе с новой и не пропадают.
+ */
+export async function saveCategory(
+  category: CategoryMeta,
+  sortOrder: number
+): Promise<CategoryMeta[]> {
+  const current = cache.categories ?? (await fetchCategories());
+  const others = current.filter((c) => c.id !== category.id);
+  const pos = Math.min(Math.max(0, sortOrder - 1), others.length);
+  const list = [...others.slice(0, pos), category, ...others.slice(pos)];
+
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("categories")
+    .upsert(list.map((c, idx) => toCategoryRow(c, idx + 1)), { onConflict: "id" });
+  if (error) {
+    throw new Error(`Не удалось сохранить категорию: ${error.message}`);
+  }
+  const next = await loadCategories();
+  setCategoriesCache(next);
+  return next;
+}
+
+/** Сохранить новый порядок категорий (как в переданном списке) */
+export async function saveCategoryOrder(
+  list: CategoryMeta[]
+): Promise<CategoryMeta[]> {
+  const supabase = getSupabaseBrowserClient();
+  const rows = list.map((c, idx) => toCategoryRow(c, idx + 1));
+  const { error } = await supabase
+    .from("categories")
+    .upsert(rows, { onConflict: "id" });
+  if (error) {
+    throw new Error(`Не удалось сохранить порядок категорий: ${error.message}`);
+  }
+  setCategoriesCache(list);
+  return list;
+}
+
+/** Удалить категорию. Категорию с товарами удалить нельзя — сначала перенесите товары. */
+export async function deleteCategory(id: string): Promise<CategoryMeta[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { count, error: countError } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("category", id);
+  if (countError) {
+    throw new Error(`Не удалось проверить товары категории: ${countError.message}`);
+  }
+  if ((count ?? 0) > 0) {
+    throw new Error(
+      `В категории ${count} товар(ов). Перенесите их в другую категорию или удалите, затем повторите.`
+    );
+  }
+  // Если таблица ещё пуста, сначала сохраняем текущий (стартовый) список — иначе после
+  // удаления витрина снова вернётся к стартовым категориям
+  const current = cache.categories ?? (await fetchCategories());
+  const { count: tableCount } = await supabase
+    .from("categories")
+    .select("id", { count: "exact", head: true });
+  if ((tableCount ?? 0) === 0) {
+    const { error: seedError } = await supabase
+      .from("categories")
+      .upsert(current.map((c, idx) => toCategoryRow(c, idx + 1)), { onConflict: "id" });
+    if (seedError) {
+      throw new Error(`Не удалось удалить категорию: ${seedError.message}`);
+    }
+  }
+  const { error } = await supabase.from("categories").delete().eq("id", id);
+  if (error) {
+    throw new Error(`Не удалось удалить категорию: ${error.message}`);
+  }
+  const next = current.filter((c) => c.id !== id);
+  setCategoriesCache(next);
+  return next;
 }
 
 // --- Products ---
@@ -345,6 +433,11 @@ export async function saveAbout(about: AboutContent): Promise<AboutContent> {
     .select("*")
     .single();
   if (error) {
+    if (/showrooms|materials_block/.test(error.message)) {
+      throw new Error(
+        "В базе нет новых колонок для шоурумов и блока «Анатомия комфорта». Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз."
+      );
+    }
     throw new Error(`Не удалось сохранить раздел «О компании»: ${error.message}`);
   }
   const saved = mapAboutRow(data as AboutContentRow);
@@ -529,7 +622,10 @@ export async function seedDatabaseFromDefaults(): Promise<void> {
   const aboutRow = toAboutRow(SEED_ABOUT);
 
   const results = await Promise.all([
-    supabase.from("categories").upsert(categoryRows, { onConflict: "id" }),
+    // Категории, уже отредактированные в админке, не перезаписываем
+    supabase
+      .from("categories")
+      .upsert(categoryRows, { onConflict: "id", ignoreDuplicates: true }),
     supabase.from("products").upsert(productRows, { onConflict: "id" }),
     supabase.from("hero_slides").upsert(slideRows, { onConflict: "id" }),
     supabase.from("blog_posts").upsert(postRows, { onConflict: "id" }),
@@ -543,7 +639,7 @@ export async function seedDatabaseFromDefaults(): Promise<void> {
     throw new Error(`Ошибка загрузки стартовых данных: ${firstError.message}`);
   }
 
-  cache.categories = clone(CATEGORIES);
+  delete cache.categories;
   cache.products = clone(SEED_PRODUCTS);
   cache.slides = clone(SEED_SLIDES);
   cache.posts = clone(SEED_BLOG_POSTS);
@@ -651,14 +747,16 @@ export function setStoredLocale(locale: Locale): void {
 
 // --- Public order submission (server route saves to Supabase + notifies Telegram) ---
 export interface SubmitOrderInput {
+  kind?: OrderKind;
   customerName: string;
   phone: string;
+  city?: string;
   productId: string;
   productName: string;
   sizeLabel?: string;
   price: number;
   comment?: string;
-  items?: { name: string; sizeLabel?: string; quantity: number; lineTotal: number }[];
+  items?: OrderItem[];
 }
 
 export async function submitOrder(input: SubmitOrderInput): Promise<string> {

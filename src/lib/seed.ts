@@ -1395,5 +1395,7 @@ export const SEED_ORDERS: OrderRequest[] = [
     comment: "Подскажите, есть ли в наличии в светло-сером велюре? Доставка по Алматы.",
     createdAt: "2026-03-04T14:20:00Z",
     status: "new",
+    kind: "order",
+    city: "Алматы",
   },
 ];

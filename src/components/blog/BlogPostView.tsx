@@ -61,13 +61,9 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
           </p>
         </header>
 
-        <div className="my-8 aspect-square max-h-[460px] w-full overflow-hidden rounded-2xl border border-border bg-muted p-4 sm:p-6">
+        <div className="media-frame-article my-8 rounded-2xl border border-border">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={post.image}
-            alt={post.title}
-            className="h-full w-full object-contain"
-          />
+          <img src={post.image} alt={post.title} />
         </div>
 
         <div className="space-y-5 text-base leading-relaxed text-ink">
@@ -86,17 +82,15 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
                 if (block.type === "image") {
                   if (!block.url) return null;
                   return (
-                    <figure
-                      key={block.id}
-                      className="my-2 overflow-hidden rounded-2xl border border-border bg-muted p-3 sm:p-4"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={block.url}
-                        alt={block.caption || post.title}
-                        loading="lazy"
-                        className="max-h-[520px] w-full object-contain"
-                      />
+                    <figure key={block.id} className="my-2">
+                      <div className="media-frame-article rounded-2xl border border-border">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={block.url}
+                          alt={block.caption || post.title}
+                          loading="lazy"
+                        />
+                      </div>
                       {block.caption && (
                         <figcaption className="mt-2 text-center text-xs text-ink-secondary">
                           {block.caption}

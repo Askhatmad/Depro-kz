@@ -155,6 +155,35 @@ export default function HomePage() {
         </FadeInSection>
       </section>
 
+      {/* Мебель на заказ */}
+      <section className="mx-auto max-w-[1280px] px-4 pb-14 md:px-8 md:pb-24">
+        <FadeInSection>
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#141414] p-6 text-white sm:p-10 lg:flex-row lg:items-center">
+            <div className="max-w-2xl space-y-3">
+              <p className="eyebrow" style={{ color: "#D8B994" }}>
+                {t("Индивидуальное производство", "Жеке өндіріс")}
+              </p>
+              <h2 className="h2-editorial" style={{ color: "#fff" }}>
+                {t("Мебель на заказ по вашим размерам", "Сіздің өлшеміңіз бойынша тапсырыспен жиһаз")}
+              </h2>
+              <p className="text-sm leading-relaxed text-white/75 md:text-base">
+                {t(
+                  "Кровати, матрасы, диваны и кресла нестандартных размеров и в любой ткани. Опишите задачу — рассчитаем стоимость и сроки бесплатно.",
+                  "Стандарттан тыс өлшемдегі кереуеттер, матрастар, дивандар мен креслолар, кез келген матамен. Тапсырманы сипаттаңыз — құны мен мерзімін тегін есептейміз."
+                )}
+              </p>
+            </div>
+            <Link
+              href="/custom"
+              className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-ink transition-colors hover:bg-muted sm:w-auto"
+            >
+              <span>{t("Рассчитать заказ", "Тапсырысты есептеу")}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </FadeInSection>
+      </section>
+
       {/* Превью: Советы (3 статьи) */}
       <section className="border-t border-border bg-surface py-14 md:py-24">
         <div className="mx-auto max-w-[1280px] px-4 md:px-8">
@@ -188,7 +217,7 @@ export default function HomePage() {
                       src={post.image}
                       alt={post.title}
                       loading="lazy"
-                      className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                     />
                   </div>
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">

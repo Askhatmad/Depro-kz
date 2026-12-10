@@ -69,13 +69,13 @@ export default function GalleryPage() {
               onClick={() => openProject(item)}
               className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface text-left transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md"
             >
-              <div className="relative aspect-square w-full bg-muted p-4">
+              <div className="media-frame relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={cover}
                   alt={item.title}
                   loading="lazy"
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="transition-transform duration-300 group-hover:scale-[1.03]"
                 />
                 {photos.length > 1 && (
                   <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm backdrop-blur">

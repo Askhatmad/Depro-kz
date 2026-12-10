@@ -12,8 +12,10 @@ import {
   ProductSpec,
   SofaType,
 } from "@/lib/types";
+import { IMAGE_HINTS } from "@/components/admin/ImageInputField";
 import { uploadImageToStorage } from "@/lib/supabase/storage";
-import { CATEGORIES, slugify } from "@/lib/utils";
+import { useCategories } from "@/lib/useStoreData";
+import { slugify } from "@/lib/utils";
 
 interface ProductEditorModalProps {
   initial?: Product;
@@ -29,8 +31,9 @@ export function ProductEditorModal({
   const [name, setName] = useState(initial?.name ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [categories] = useCategories();
   const [category, setCategory] = useState<CategoryId>(
-    initial?.category ?? "mattresses"
+    initial?.category ?? categories[0]?.id ?? "mattresses"
   );
   const [segment, setSegment] = useState<MattressSegment>(
     initial?.segment ?? "comfort"
@@ -122,7 +125,10 @@ export function ProductEditorModal({
       .map((s) => ({
         label: s.label.trim(),
         price: Number(s.price),
-        oldPrice: s.oldPrice ? Number(s.oldPrice) : undefined,
+        oldPrice:
+          s.oldPrice && Number(s.oldPrice) > Number(s.price)
+            ? Number(s.oldPrice)
+            : undefined,
       }));
 
     const cleanSpecs = specs
@@ -243,11 +249,14 @@ export function ProductEditorModal({
               onChange={(e) => setCategory(e.target.value as CategoryId)}
               className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
             >
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
+              {!categories.some((c) => c.id === category) && (
+                <option value={category}>{category} (категория удалена)</option>
+              )}
             </select>
           </div>
 
@@ -419,6 +428,9 @@ export function ProductEditorModal({
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-ink">
               Размеры и цены (опционально)
+              <span className="block text-[11px] font-normal text-ink-secondary">
+                Старая цена у размера — для зачёркнутой цены и скидки −N%
+              </span>
             </span>
             <button
               type="button"
@@ -459,6 +471,24 @@ export function ProductEditorModal({
                   )
                 }
                 placeholder="Цена ₸"
+                aria-label="Цена размера"
+                className="h-10 w-32 rounded-lg border border-border bg-surface px-3 text-sm text-ink tabular-nums"
+              />
+              <input
+                type="number"
+                min={0}
+                value={s.oldPrice || ""}
+                onChange={(e) =>
+                  setSizes((prev) =>
+                    prev.map((item, i) =>
+                      i === idx
+                        ? { ...item, oldPrice: Number(e.target.value) || undefined }
+                        : item
+                    )
+                  )
+                }
+                placeholder="Старая ₸"
+                aria-label="Старая цена размера (для скидки)"
                 className="h-10 w-32 rounded-lg border border-border bg-surface px-3 text-sm text-ink tabular-nums"
               />
               <button
@@ -539,6 +569,7 @@ export function ProductEditorModal({
           <span className="block text-sm font-semibold text-ink">
             Фотографии (первое — главное)
           </span>
+          <p className="text-[11px] text-ink-secondary">{IMAGE_HINTS.product}</p>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -581,7 +612,7 @@ export function ProductEditorModal({
                   key={`${img.slice(0, 24)}-${idx}`}
                   className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2"
                 >
-                  <div className="aspect-square w-full overflow-hidden rounded-lg bg-muted p-1">
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted p-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={img}

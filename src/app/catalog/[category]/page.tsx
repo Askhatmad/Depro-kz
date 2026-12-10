@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CatalogView } from "@/components/catalog/CatalogView";
-import { CategoryId } from "@/lib/types";
-import { CATEGORIES, getCategoryMeta } from "@/lib/utils";
+import { getCategoryByIdServer } from "@/lib/supabase/queries";
+import { CATEGORIES } from "@/lib/utils";
+
+// Названия и описания категорий меняются в админке — обновляем метаданные раз в минуту
+export const revalidate = 60;
 
 type Props = {
   params: Promise<{ category: string }>;
 };
 
+// Стартовые категории собираются заранее; новые, созданные в админке,
+// рендерятся при первом запросе (dynamicParams = true по умолчанию).
 export async function generateStaticParams() {
   return CATEGORIES.map((c) => ({ category: c.id }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
-  const meta = getCategoryMeta(category);
+  const meta = await getCategoryByIdServer(decodeURIComponent(category));
   if (!meta) {
     return { title: "Категория не найдена — DEPRO HOME" };
   }
@@ -26,8 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
-  const meta = getCategoryMeta(category);
+  const meta = await getCategoryByIdServer(decodeURIComponent(category));
   if (!meta) notFound();
 
-  return <CatalogView initialCategory={meta.id as CategoryId} />;
+  return <CatalogView initialCategory={meta.id} />;
 }

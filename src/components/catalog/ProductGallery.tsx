@@ -49,7 +49,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   return (
     <div className="space-y-3">
       <div
-        className="relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-muted p-4 sm:p-6"
+        className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted p-4 sm:p-6"
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0]?.clientX ?? null;
         }}

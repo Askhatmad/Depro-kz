@@ -13,7 +13,12 @@ import {
   Type,
   Upload,
 } from "lucide-react";
-import { ImageInputField } from "@/components/admin/ImageInputField";
+import { IMAGE_HINTS, ImageInputField } from "@/components/admin/ImageInputField";
+import {
+  AdminError,
+  moveArrayItem,
+  useAdminMutation,
+} from "@/components/admin/adminShared";
 import { uploadImageToStorage } from "@/lib/supabase/storage";
 import { SEED_ABOUT } from "@/lib/seed";
 import {
@@ -38,6 +43,7 @@ import {
   BlogPost,
   GalleryItem,
   HeroSlide,
+  OrderKind,
   OrderRequest,
   Review,
 } from "@/lib/types";
@@ -51,54 +57,6 @@ import {
   getGalleryImages,
   slugify,
 } from "@/lib/utils";
-
-function moveArrayItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
-  const target = idx + dir;
-  if (target < 0 || target >= list.length) return list;
-  const next = [...list];
-  [next[idx], next[target]] = [next[target], next[idx]];
-  return next;
-}
-
-/** Shared async-mutation state for admin tabs: busy flag + readable error */
-function useAdminMutation() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const run = async (
-    action: () => Promise<unknown>,
-    onSuccess?: () => void
-  ): Promise<boolean> => {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-      onSuccess?.();
-      return true;
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Не удалось сохранить изменения."
-      );
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return { busy, error, run };
-}
-
-function AdminError({ message }: { message: string }) {
-  if (!message) return null;
-  return (
-    <p
-      role="alert"
-      className="rounded-xl border border-sale/30 bg-sale/5 p-3 text-xs font-medium text-sale"
-    >
-      {message}
-    </p>
-  );
-}
 
 /* ==================== SLIDES TAB ==================== */
 export function AdminSlidesTab() {
@@ -153,6 +111,9 @@ export function AdminSlidesTab() {
           <h3 className="text-lg font-semibold text-ink">Редактор слайда</h3>
           <ImageInputField
             folder="slides"
+            hint={IMAGE_HINTS.slide}
+            previewAspect="wide"
+            maxWidth={1920}
             value={editing.image}
             onChange={(image) => setEditing({ ...editing, image })}
           />
@@ -526,7 +487,9 @@ export function AdminBlogTab() {
 
           <ImageInputField
             folder="blog"
-            label="Обложка статьи (для карточки в списке)"
+            label="Обложка статьи (для карточки в списке и шапки статьи)"
+            hint={IMAGE_HINTS.article}
+            previewAspect="16/9"
             value={editing.image}
             onChange={(image) => setEditing({ ...editing, image })}
           />
@@ -702,6 +665,8 @@ export function AdminBlogTab() {
                       <ImageInputField
                         folder="blog"
                         label="Фотография в статье"
+                        hint={IMAGE_HINTS.article}
+                        previewAspect="16/9"
                         value={block.url}
                         onChange={(url) =>
                           setBlocks((prev) =>
@@ -850,11 +815,11 @@ function AdminAboutForm({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-ink">
-            Страница «О компании» и контакты
+            Страница «О компании»
           </h2>
           <p className="text-sm text-ink-secondary">
-            Редактирование секций в шахматном порядке, контактов и фото
-            материалов.
+            Заголовок страницы и секции с фото в шахматном порядке. Блок
+            «Анатомия комфорта» и адреса шоурумов — в отдельных вкладках.
           </p>
         </div>
         <button
@@ -893,50 +858,6 @@ function AdminAboutForm({
             value={form.heroSubtitle}
             onChange={(e) => setForm({ ...form, heroSubtitle: e.target.value })}
             className="w-full rounded-xl border border-border bg-background p-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Адрес шоу-рума (раздел «Контакты» и футер)
-          </label>
-          <input
-            type="text"
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Телефон
-          </label>
-          <input
-            type="text"
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            WhatsApp (только цифры, 7708...)
-          </label>
-          <input
-            type="text"
-            value={form.whatsapp}
-            onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Режим работы
-          </label>
-          <input
-            type="text"
-            value={form.workHours}
-            onChange={(e) => setForm({ ...form, workHours: e.target.value })}
-            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
           />
         </div>
       </div>
@@ -1072,6 +993,8 @@ function AdminAboutForm({
               <ImageInputField
                 folder="about"
                 label="Фотография секции"
+                hint={IMAGE_HINTS.content}
+                previewAspect="4/3"
                 value={sec.image}
                 onChange={(image) => {
                   const next = [...sections];
@@ -1084,103 +1007,6 @@ function AdminAboutForm({
         </div>
       </div>
 
-      {/* Материалы и технологии */}
-      <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold text-ink">
-            Материалы и технологии (фото-карточки)
-          </h3>
-          <button
-            type="button"
-            onClick={() =>
-              setForm({
-                ...form,
-                materials: [
-                  ...form.materials,
-                  {
-                    id: `mat-${Date.now()}`,
-                    title: "",
-                    subtitle: "",
-                    description: "",
-                    image: "",
-                  },
-                ],
-              })
-            }
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Добавить блок
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {form.materials.map((m, idx) => (
-            <div
-              key={m.id}
-              className="space-y-3 rounded-xl border border-border bg-background p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <input
-                  type="text"
-                  value={m.title}
-                  placeholder="Название технологии"
-                  onChange={(e) => {
-                    const next = [...form.materials];
-                    next[idx] = { ...m, title: e.target.value };
-                    setForm({ ...form, materials: next });
-                  }}
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm font-medium"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      materials: form.materials.filter((_, i) => i !== idx),
-                    })
-                  }
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-sale hover:bg-muted"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-              <input
-                type="text"
-                value={m.subtitle}
-                placeholder="Подзаголовок / плотность"
-                onChange={(e) => {
-                  const next = [...form.materials];
-                  next[idx] = { ...m, subtitle: e.target.value };
-                  setForm({ ...form, materials: next });
-                }}
-                className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs"
-              />
-              <ImageInputField
-                folder="about"
-                label="Фото материала"
-                value={m.image ?? ""}
-                onChange={(image) => {
-                  const next = [...form.materials];
-                  next[idx] = { ...m, image };
-                  setForm({ ...form, materials: next });
-                }}
-              />
-              <textarea
-                rows={3}
-                value={m.description}
-                placeholder="Описание"
-                onChange={(e) => {
-                  const next = [...form.materials];
-                  next[idx] = { ...m, description: e.target.value };
-                  setForm({ ...form, materials: next });
-                }}
-                className="w-full rounded-lg border border-border bg-surface p-2.5 text-xs"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
     </form>
   );
 }
@@ -1504,6 +1330,7 @@ export function AdminGalleryTab() {
                 />
               </label>
             </div>
+            <p className="text-[11px] text-ink-secondary">{IMAGE_HINTS.content}</p>
             <AdminError message={uploadError} />
 
             {photos.length > 0 && (
@@ -1513,12 +1340,12 @@ export function AdminGalleryTab() {
                     key={`${src.slice(0, 24)}-${idx}`}
                     className="space-y-1.5 rounded-xl border border-border bg-surface p-2"
                   >
-                    <div className="aspect-square w-full overflow-hidden rounded-lg bg-muted p-1">
+                    <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={src}
                         alt={`Фото ${idx + 1}`}
-                        className="h-full w-full object-contain"
+                        className="h-full w-full object-cover"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-1">
@@ -1605,12 +1432,12 @@ export function AdminGalleryTab() {
               className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
             >
               <div className="space-y-2">
-                <div className="relative aspect-square w-full rounded-xl bg-muted p-2">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={itemPhotos[0] || "/brand/logo-black.png"}
                     alt={item.title}
-                    className="h-full w-full object-contain"
+                    className="h-full w-full object-cover"
                   />
                   {itemPhotos.length > 1 && (
                     <span className="absolute bottom-2 right-2 rounded-full bg-surface/95 px-2 py-0.5 text-[10px] font-semibold text-ink border border-border">
@@ -1653,6 +1480,10 @@ export function AdminGalleryTab() {
 export function AdminOrdersTab() {
   const [orders, , loadError] = useOrders();
   const { busy, error, run } = useAdminMutation();
+  const [kindFilter, setKindFilter] = useState<"all" | OrderKind>("all");
+  const visibleOrders =
+    kindFilter === "all" ? orders : orders.filter((o) => o.kind === kindFilter);
+  const kindCount = (k: OrderKind) => orders.filter((o) => o.kind === k).length;
 
   useEffect(() => {
     // Заявки приходят с витрины в любой момент — всегда подтягиваем свежий список
@@ -1671,8 +1502,9 @@ export function AdminOrdersTab() {
         <div>
           <h2 className="text-xl font-semibold text-ink">Заявки с сайта</h2>
           <p className="text-sm text-ink-secondary">
-            Все заказы, отправленные через форму «Заказать» и корзину. Новые
-            заявки также приходят в Telegram.
+            Заявки из корзины, быстрого заказа и раздела «Мебель на заказ».
+            Оплата на сайте не принимается — менеджер согласует доставку и
+            выставляет счёт. Новые заявки также приходят в Telegram.
           </p>
         </div>
         <button
@@ -1687,19 +1519,51 @@ export function AdminOrdersTab() {
 
       <AdminError message={error || loadError || ""} />
 
-      {orders.length === 0 ? (
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: "all", label: `Все (${orders.length})` },
+            { id: "order", label: `Заказы (${kindCount("order")})` },
+            { id: "custom", label: `Мебель на заказ (${kindCount("custom")})` },
+          ] as const
+        ).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => setKindFilter(f.id)}
+            className={`h-9 rounded-full px-4 text-xs font-medium transition-colors ${
+              kindFilter === f.id
+                ? "bg-primary text-white"
+                : "border border-border bg-surface text-ink hover:border-ink"
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-ink-secondary">
           Заявок пока нет.
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map((o) => (
+          {visibleOrders.map((o) => (
             <div
               key={o.id}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-5 md:flex-row md:items-center"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                      o.kind === "custom"
+                        ? "bg-accent/15 text-accent"
+                        : "bg-muted text-ink-secondary"
+                    }`}
+                  >
+                    {o.kind === "custom" ? "Мебель на заказ" : "Заказ"}
+                  </span>
                   <span className="text-base font-semibold text-ink">
                     {o.customerName}
                   </span>
@@ -1710,15 +1574,40 @@ export function AdminOrdersTab() {
                     {formatDateRu(o.createdAt)}
                   </span>
                 </div>
-                <p className="text-sm font-medium text-ink">
-                  {o.productName}
-                  {o.sizeLabel ? ` (${o.sizeLabel})` : ""} ·{" "}
-                  <span className="font-bold tabular-nums">
-                    {formatPrice(o.price)}
-                  </span>
-                </p>
+                {o.kind === "custom" ? (
+                  <p className="text-sm font-medium text-ink">{o.productName}</p>
+                ) : o.items && o.items.length > 0 ? (
+                  <ul className="space-y-0.5 text-sm text-ink">
+                    {o.items.map((item, i) => (
+                      <li key={i}>
+                        • {item.name}
+                        {item.sizeLabel ? ` (${item.sizeLabel})` : ""} × {item.quantity}{" "}
+                        —{" "}
+                        <span className="tabular-nums">{formatPrice(item.lineTotal)}</span>
+                      </li>
+                    ))}
+                    <li className="pt-1 font-semibold">
+                      Итого: <span className="tabular-nums">{formatPrice(o.price)}</span>
+                    </li>
+                  </ul>
+                ) : (
+                  <p className="text-sm font-medium text-ink">
+                    {o.productName}
+                    {o.sizeLabel ? ` (${o.sizeLabel})` : ""} ·{" "}
+                    <span className="font-bold tabular-nums">
+                      {formatPrice(o.price)}
+                    </span>
+                  </p>
+                )}
+                {o.city && (
+                  <p className="text-xs text-ink">
+                    <span className="text-ink-secondary">Город доставки:</span> {o.city}
+                  </p>
+                )}
                 {o.comment && (
-                  <p className="text-xs text-ink-secondary">«{o.comment}»</p>
+                  <p className="whitespace-pre-line text-xs text-ink-secondary">
+                    «{o.comment}»
+                  </p>
                 )}
               </div>
 

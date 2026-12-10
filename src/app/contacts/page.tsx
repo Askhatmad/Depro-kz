@@ -13,11 +13,12 @@ import { FadeInSection } from "@/components/ui/FadeInSection";
 import { useLanguage } from "@/lib/i18n";
 
 import { useAbout } from "@/lib/useStoreData";
+import { getShowroomMapUrl, getShowrooms } from "@/lib/utils";
 
 export default function ContactsPage() {
   const { t } = useLanguage();
   const [about] = useAbout();
-  const mapQuery = encodeURIComponent(about.address);
+  const showrooms = getShowrooms(about);
 
   return (
     <div>
@@ -25,13 +26,13 @@ export default function ContactsPage() {
         <div className="mx-auto max-w-[1280px] px-4 md:px-8">
           <div className="max-w-2xl space-y-4">
             <p className="eyebrow">
-              {t("Шоу-рум и производство DEPRO HOME", "DEPRO HOME шоу-румы мен өндірісі")}
+              {t("Шоурумы и производство DEPRO HOME", "DEPRO HOME шоурумдары мен өндірісі")}
             </p>
             <h1 className="h1-editorial">{t("Контакты", "Байланыс")}</h1>
             <p className="text-base leading-relaxed text-ink-secondary md:text-lg">
               {t(
-                "Приходите протестировать матрасы и оценить ткани кроватей в нашем шоу-руме в Алматы или свяжитесь с консультантом удобным способом.",
-                "Алматыдағы шоу-румымызда матрастарды сынап, кереует маталарын таңдаңыз немесе кеңесшімен ыңғайлы тәсілмен байланысыңыз."
+                "Приходите протестировать матрасы и оценить ткани кроватей в ближайшем шоуруме или свяжитесь с консультантом удобным способом.",
+                "Жақын шоурумда матрастарды сынап, кереует маталарын таңдаңыз немесе кеңесшімен ыңғайлы тәсілмен байланысыңыз."
               )}
             </p>
           </div>
@@ -40,7 +41,7 @@ export default function ContactsPage() {
 
       <section className="mx-auto max-w-[1280px] px-4 py-12 md:px-8 md:py-20">
         <FadeInSection>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-6">
               <div className="space-y-3">
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-accent">
@@ -64,25 +65,7 @@ export default function ContactsPage() {
               </a>
             </div>
 
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-6">
-              <div className="space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-accent">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <h2 className="text-lg font-semibold text-ink">
-                  {t("Адрес шоу-рума", "Шоу-рум мекенжайы")}
-                </h2>
-                <p className="text-sm leading-relaxed text-ink">
-                  {about.address}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-ink-secondary">
-                <Clock className="h-4 w-4 text-accent shrink-0" />
-                <span>{about.workHours}</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#141414] p-6 text-white md:col-span-2 lg:col-span-1">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#141414] p-6 text-white">
               <div className="space-y-3">
                 <p className="eyebrow text-[#D8B994]">
                   {t("Быстрая связь", "Жылдам байланыс")}
@@ -123,23 +106,87 @@ export default function ContactsPage() {
             </div>
           </div>
 
+          {showrooms.length > 0 && (
+            <div className="mt-12 space-y-6">
+              <div className="space-y-1">
+                <p className="eyebrow">{t("Адреса", "Мекенжайлар")}</p>
+                <h2 className="h2-editorial">
+                  {showrooms.length > 1
+                    ? t("Наши шоурумы", "Біздің шоурумдар")
+                    : t("Наш шоурум", "Біздің шоурум")}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {showrooms.map((room, idx) => (
+                  <div
+                    key={room.id}
+                    className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-surface p-6"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-accent">
+                          <MapPin className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-accent tabular-nums">
+                            {idx + 1} — {room.city}
+                          </p>
+                          <h3 className="text-lg font-semibold text-ink">
+                            {room.title || t("Шоурум DEPRO HOME", "DEPRO HOME шоурумы")}
+                          </h3>
+                        </div>
+                      </div>
+                      <p className="text-sm leading-relaxed text-ink">{room.address}</p>
+                      {room.workHours && (
+                        <p className="flex items-center gap-2 text-xs text-ink-secondary">
+                          <Clock className="h-4 w-4 shrink-0 text-accent" />
+                          <span>{room.workHours}</span>
+                        </p>
+                      )}
+                      {room.phone && (
+                        <a
+                          href={`tel:${room.phone.replace(/[^+\d]/g, "")}`}
+                          className="flex items-center gap-2 text-sm font-semibold text-ink tabular-nums hover:text-accent"
+                        >
+                          <Phone className="h-4 w-4 shrink-0 text-accent" />
+                          <span>{room.phone}</span>
+                        </a>
+                      )}
+                    </div>
+                    <a
+                      href={getShowroomMapUrl(room)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-ink bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+                    >
+                      <span>{t("Построить маршрут", "Бағыт құру")}</span>
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-muted p-6 sm:flex-row sm:items-center sm:p-8">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold text-ink">
-                {t("Построить маршрут до шоу-рума", "Шоу-румға бағыт құру")}
+                {t("Не нашли нужную модель?", "Қажетті үлгіні таппадыңыз ба?")}
               </h2>
-              <p className="text-sm text-ink-secondary">{about.address}</p>
+              <p className="text-sm text-ink-secondary">
+                {t(
+                  "Изготовим мебель по вашим размерам или подберём модель из каталога.",
+                  "Сіздің өлшеміңіз бойынша жиһаз жасаймыз немесе каталогтан үлгі таңдаймыз."
+                )}
+              </p>
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <a
-                href={`https://2gis.kz/almaty/search/${mapQuery}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/custom"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-ink bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
               >
-                <span>{t("Открыть в 2GIS", "2GIS-тен ашу")}</span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
+                <span>{t("Мебель на заказ", "Тапсырыспен жиһаз")}</span>
+              </Link>
               <Link
                 href="/catalog"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"

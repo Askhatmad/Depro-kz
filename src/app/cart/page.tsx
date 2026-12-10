@@ -34,6 +34,7 @@ export default function CartPage() {
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
   const [comment, setComment] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -99,6 +100,7 @@ export default function CartPage() {
         price: totalAmount,
         customerName: customerName.trim(),
         phone: phone.trim(),
+        city: city.trim(),
         comment: comment.trim(),
         items: resolvedItems.map((i) => ({
           name: i.product.name,
@@ -111,6 +113,7 @@ export default function CartPage() {
       setSubmitted(true);
       setCustomerName("");
       setPhone("");
+      setCity("");
       setComment("");
     } catch (err) {
       setSubmitError(
@@ -129,7 +132,7 @@ export default function CartPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-8 md:py-16">
       <div className="mb-8 space-y-3 md:mb-10">
-        <p className="eyebrow">{t("Оформление заказа", "Тапсырысты рәсімдеу")}</p>
+        <p className="eyebrow">{t("Заявка на покупку", "Сатып алуға өтінім")}</p>
         <h1 className="h1-editorial">{t("Корзина", "Себет")}</h1>
       </div>
 
@@ -137,12 +140,12 @@ export default function CartPage() {
         <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-4">
           <CheckCircle2 className="mx-auto h-12 w-12 text-accent" />
           <h2 className="text-2xl font-semibold text-ink">
-            {t("Заказ успешно оформлен", "Тапсырыс сәтті рәсімделді")}
+            {t("Заявка принята", "Өтінім қабылданды")}
           </h2>
           <p className="mx-auto max-w-md text-sm text-ink-secondary">
             {t(
-              "Менеджер DEPRO HOME свяжется с вами в ближайшее время для подтверждения доставки и деталей.",
-              "DEPRO HOME менеджері жеткізу мен тапсырыс мәліметтерін растау үшін жақын арада сізбен байланысады."
+              "Менеджер DEPRO HOME свяжется с вами, согласует доставку (в том числе в другой город) и выставит счёт.",
+              "DEPRO HOME менеджері сізбен байланысып, жеткізуді (басқа қалаға да) келісіп, шот жібереді."
             )}
           </p>
           <Link
@@ -308,6 +311,19 @@ export default function CartPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-ink-secondary">
+                  {t("Город доставки", "Жеткізу қаласы")}
+                </label>
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder={t("Алматы, Астана, Шымкент...", "Алматы, Астана, Шымкент...")}
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">
                   {t("Комментарий к заказу", "Тапсырысқа түсініктеме")}
                 </label>
                 <textarea
@@ -315,8 +331,8 @@ export default function CartPage() {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder={t(
-                    "Город, адрес доставки, желаемая ткань",
-                    "Қала, жеткізу мекенжайы, мата түсі"
+                    "Адрес доставки, желаемая ткань, удобное время звонка",
+                    "Жеткізу мекенжайы, мата түсі, қоңырауға ыңғайлы уақыт"
                   )}
                   className="w-full rounded-xl border border-border bg-background p-3 text-sm text-ink outline-none focus:border-ink"
                 />
@@ -338,8 +354,14 @@ export default function CartPage() {
               >
                 {submitting
                   ? t("Отправка...", "Жіберілуде...")
-                  : t("Оформить заявку", "Тапсырыс беру")}
+                  : t("Оформить заявку", "Өтінім беру")}
               </button>
+              <p className="text-center text-xs text-ink-secondary">
+                {t(
+                  "Оплата на сайте не требуется: менеджер свяжется, согласует доставку и выставит счёт.",
+                  "Сайтта төлем жасаудың қажеті жоқ: менеджер хабарласып, жеткізуді келісіп, шот жібереді."
+                )}
+              </p>
 
               <a
                 href={`https://wa.me/${about.whatsapp}?text=${encodeURIComponent(

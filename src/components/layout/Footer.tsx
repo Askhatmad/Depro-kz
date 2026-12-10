@@ -5,6 +5,7 @@ import { MapPin, MessageCircle, Phone, Clock } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 import { useAbout, useCategories } from "@/lib/useStoreData";
+import { formatShowroomAddress, getShowroomMapUrl, getShowrooms } from "@/lib/utils";
 
 export function Footer() {
   const [about] = useAbout();
@@ -14,6 +15,7 @@ export function Footer() {
   const menuLinks = [
     { href: "/", label: t("Главная", "Басты бет") },
     { href: "/catalog", label: t("Каталог", "Каталог") },
+    { href: "/custom", label: t("На заказ", "Тапсырыспен") },
     { href: "/blog", label: t("Советы", "Кеңестер") },
     { href: "/about", label: t("О компании", "Компания туралы") },
     { href: "/reviews", label: t("Отзывы", "Пікірлер") },
@@ -110,13 +112,22 @@ export function Footer() {
 
           <div>
             <p className="eyebrow mb-4">
-              {t("Шоу-рум и контакты", "Шоу-рум және байланыс")}
+              {t("Шоурумы и контакты", "Шоурумдар және байланыс")}
             </p>
             <ul className="space-y-3.5 text-sm text-white/80">
-              <li className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span>{about.address}</span>
-              </li>
+              {getShowrooms(about).map((room) => (
+                <li key={room.id} className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  <a
+                    href={getShowroomMapUrl(room)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-white"
+                  >
+                    {formatShowroomAddress(room)}
+                  </a>
+                </li>
+              ))}
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-accent" />
                 <a
@@ -126,10 +137,12 @@ export function Footer() {
                   {about.phone}
                 </a>
               </li>
-              <li className="flex items-start gap-2.5">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span>{about.workHours}</span>
-              </li>
+              {(getShowrooms(about)[0]?.workHours || about.workHours) && (
+                <li className="flex items-start gap-2.5">
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  <span>{getShowrooms(about)[0]?.workHours || about.workHours}</span>
+                </li>
+              )}
             </ul>
           </div>
         </div>

@@ -17,9 +17,8 @@ import {
   Product,
   SofaType,
 } from "@/lib/types";
-import { useProducts } from "@/lib/useStoreData";
+import { useCategories, useProducts } from "@/lib/useStoreData";
 import {
-  CATEGORIES,
   getBedSizeTypes,
   getBedStyle,
   getCategoryDescription,
@@ -260,8 +259,11 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
   const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
 
+  const [categories] = useCategories();
   const activeMeta =
-    initialCategory !== "all" ? getCategoryMeta(initialCategory) : undefined;
+    initialCategory !== "all"
+      ? getCategoryMeta(initialCategory, categories)
+      : undefined;
 
   const categoryProducts = useMemo(() => {
     return initialCategory === "all"
@@ -872,7 +874,7 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
             </section>
           )}
 
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const catProducts = filteredProducts.filter(
               (p) => p.category === cat.id
             );

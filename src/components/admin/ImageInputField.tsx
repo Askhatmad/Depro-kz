@@ -4,6 +4,25 @@ import { useState } from "react";
 import { Upload } from "lucide-react";
 import { MediaFolder, uploadImageToStorage } from "@/lib/supabase/storage";
 
+export type PreviewAspect = "square" | "4/3" | "16/9" | "5/4" | "wide";
+
+const PREVIEW_CLS: Record<PreviewAspect, string> = {
+  square: "h-20 w-20 object-contain p-1",
+  "4/3": "h-24 w-32 object-cover",
+  "16/9": "h-[90px] w-40 object-cover",
+  "5/4": "h-24 w-[120px] object-cover",
+  wide: "h-20 w-48 object-cover",
+};
+
+/** Рекомендуемые размеры фото — показываются под полем загрузки */
+export const IMAGE_HINTS = {
+  article: "Горизонтальное фото 16:9, рекомендуем 1600×900 px (минимум 1280×720).",
+  content: "Горизонтальное фото 4:3, рекомендуем 1600×1200 px (минимум 1200×900).",
+  slide: "Широкий баннер 1920×800 px; главное держите в центре кадра.",
+  category: "Фото 5:4, рекомендуем 1000×800 px, предмет на светлом фоне.",
+  product: "Фото 4:3, рекомендуем 1600×1200 px; товар целиком, светлый фон.",
+} as const;
+
 interface ImageInputFieldProps {
   value: string;
   onChange: (val: string) => void;
@@ -11,6 +30,12 @@ interface ImageInputFieldProps {
   placeholder?: string;
   /** Папка в бакете Supabase Storage «media» */
   folder?: MediaFolder;
+  /** Подсказка с рекомендуемым размером */
+  hint?: string;
+  /** Пропорции превью — как фото будет выглядеть на сайте */
+  previewAspect?: PreviewAspect;
+  /** Максимальная ширина после сжатия (по умолчанию 1600 px) */
+  maxWidth?: number;
 }
 
 export function ImageInputField({
@@ -19,6 +44,9 @@ export function ImageInputField({
   label = "Изображение (URL или файл)",
   placeholder = "/products/... или https://...",
   folder = "general",
+  hint,
+  previewAspect = "square",
+  maxWidth,
 }: ImageInputFieldProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +57,7 @@ export function ImageInputField({
     setBusy(true);
     setError("");
     try {
-      const url = await uploadImageToStorage(file, folder);
+      const url = await uploadImageToStorage(file, folder, maxWidth);
       onChange(url);
     } catch (err) {
       setError(
@@ -68,14 +96,15 @@ export function ImageInputField({
           />
         </label>
       </div>
+      {hint && <p className="text-[11px] text-ink-secondary">{hint}</p>}
       {error && <p className="text-xs text-sale">{error}</p>}
       {value && (
-        <div className="h-20 w-20 overflow-hidden rounded-xl border border-border bg-muted p-1">
+        <div className="w-fit overflow-hidden rounded-xl border border-border bg-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={value}
             alt="Предпросмотр"
-            className="h-full w-full object-contain"
+            className={PREVIEW_CLS[previewAspect]}
           />
         </div>
       )}

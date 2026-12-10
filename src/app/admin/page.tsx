@@ -22,6 +22,11 @@ import {
   AdminReviewsTab,
   AdminSlidesTab,
 } from "@/components/admin/AdminSections";
+import { AdminCategoriesTab } from "@/components/admin/AdminCategoriesTab";
+import {
+  AdminContactsTab,
+  AdminMaterialsTab,
+} from "@/components/admin/AdminContactsTabs";
 import { ProductEditorModal } from "@/components/admin/ProductEditorModal";
 
 import {
@@ -35,28 +40,34 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
 import { CategoryId, Product } from "@/lib/types";
-import { useProducts } from "@/lib/useStoreData";
-import { CATEGORIES, formatPrice, getCategoryName } from "@/lib/utils";
+import { useCategories, useProducts } from "@/lib/useStoreData";
+import { formatPrice, getCategoryName } from "@/lib/utils";
 
 type AdminTab =
   | "slides"
   | "products"
+  | "categories"
   | "bestsellers"
   | "posts"
   | "about"
+  | "materials"
+  | "contacts"
   | "reviews"
   | "gallery"
   | "orders";
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
-  { id: "slides", label: "Слайдер" },
+  { id: "orders", label: "Заявки" },
   { id: "products", label: "Товары" },
+  { id: "categories", label: "Категории" },
   { id: "bestsellers", label: "Хиты" },
+  { id: "slides", label: "Слайдер" },
   { id: "posts", label: "Статьи" },
   { id: "about", label: "О компании" },
+  { id: "materials", label: "Анатомия комфорта" },
+  { id: "contacts", label: "Контакты и шоурумы" },
   { id: "reviews", label: "Отзывы" },
   { id: "gallery", label: "Галерея" },
-  { id: "orders", label: "Заявки" },
 ];
 
 function translateAuthError(message: string): string {
@@ -83,6 +94,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
 
   const [products] = useProducts();
+  const [categories] = useCategories();
   const [catFilter, setCatFilter] = useState<CategoryId | "all">("all");
   const [search, setSearch] = useState("");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -374,7 +386,7 @@ export default function AdminPage() {
               className="h-11 rounded-xl border border-border bg-surface px-3 text-sm text-ink"
             >
               <option value="all">Все категории</option>
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
@@ -469,7 +481,10 @@ export default function AdminPage() {
       {activeTab === "slides" && <AdminSlidesTab />}
       {activeTab === "bestsellers" && <AdminBestsellersTab />}
       {activeTab === "posts" && <AdminBlogTab />}
+      {activeTab === "categories" && <AdminCategoriesTab />}
       {activeTab === "about" && <AdminAboutTab />}
+      {activeTab === "materials" && <AdminMaterialsTab />}
+      {activeTab === "contacts" && <AdminContactsTab />}
       {activeTab === "reviews" && <AdminReviewsTab />}
       {activeTab === "gallery" && <AdminGalleryTab />}
       {activeTab === "orders" && <AdminOrdersTab />}

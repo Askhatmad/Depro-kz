@@ -56,7 +56,7 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
       href={`/product/${product.slug}`}
       className={`group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md ${className}`}
     >
-      <div className="relative aspect-[6/5] w-full bg-muted p-2.5 sm:p-3">
+      <div className="relative aspect-[4/3] w-full bg-muted p-2.5 sm:p-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={mainImage}

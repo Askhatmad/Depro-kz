@@ -7,9 +7,13 @@ interface OrderItemPayload {
   lineTotal: number;
 }
 
+type OrderKind = "order" | "custom";
+
 interface OrderPayload {
+  kind: OrderKind;
   customerName: string;
   phone: string;
+  city: string;
   productId: string;
   productName: string;
   sizeLabel?: string;
@@ -44,16 +48,22 @@ function parsePayload(body: unknown): OrderPayload | string {
   if (!body || typeof body !== "object") return "Некорректный формат заявки.";
   const b = body as Record<string, unknown>;
 
+  const kind: OrderKind = b.kind === "custom" ? "custom" : "order";
   const customerName = str(b.customerName, 120);
   const phone = str(b.phone, 40);
-  const productId = str(b.productId, 200);
-  const productName = str(b.productName, 2000);
+  const city = str(b.city, 120);
+  const productId = str(b.productId, 200) || (kind === "custom" ? "custom" : "");
+  const productName =
+    str(b.productName, 2000) || (kind === "custom" ? "Мебель на заказ" : "");
 
   if (!customerName) return "Укажите имя.";
   if (!phone || phone.replace(/\D/g, "").length < 5) {
     return "Укажите корректный номер телефона.";
   }
   if (!productId || !productName) return "Не указан товар.";
+  if (kind === "custom" && !str(b.comment, 2000)) {
+    return "Опишите, какую мебель нужно изготовить.";
+  }
 
   const items: OrderItemPayload[] = Array.isArray(b.items)
     ? b.items.slice(0, 50).flatMap((raw) => {
@@ -73,8 +83,10 @@ function parsePayload(body: unknown): OrderPayload | string {
     : [];
 
   return {
+    kind,
     customerName,
     phone,
+    city,
     productId,
     productName,
     sizeLabel: str(b.sizeLabel, 100) || undefined,
@@ -85,9 +97,19 @@ function parsePayload(body: unknown): OrderPayload | string {
 }
 
 function buildTelegramMessage(order: OrderPayload, id: string): string {
-  const lines: string[] = ["<b>🛏 Новая заявка с сайта DEPRO HOME</b>", ""];
+  const lines: string[] = [
+    order.kind === "custom"
+      ? "<b>🛠 Мебель на заказ — новая заявка с сайта DEPRO HOME</b>"
+      : "<b>🛏 Новая заявка с сайта DEPRO HOME</b>",
+    "",
+  ];
 
-  if (order.items.length > 0) {
+  if (order.kind === "custom") {
+    lines.push(`<b>Что изготовить:</b> ${escapeHtml(order.productName)}`);
+    if (order.comment) {
+      lines.push(`<b>Описание и размеры:</b> ${escapeHtml(order.comment)}`);
+    }
+  } else if (order.items.length > 0) {
     lines.push("<b>Состав заказа:</b>");
     for (const item of order.items) {
       const size = item.sizeLabel ? ` (${escapeHtml(item.sizeLabel)})` : "";
@@ -102,11 +124,20 @@ function buildTelegramMessage(order: OrderPayload, id: string): string {
     }
   }
 
-  lines.push(`<b>Сумма:</b> ${formatTenge(order.price)}`, "");
+  if (order.kind !== "custom") {
+    lines.push(`<b>Сумма:</b> ${formatTenge(order.price)}`);
+  }
+  lines.push("");
   lines.push(`<b>Имя:</b> ${escapeHtml(order.customerName)}`);
   lines.push(`<b>Телефон:</b> ${escapeHtml(order.phone)}`);
-  if (order.comment) {
+  if (order.city) {
+    lines.push(`<b>Город доставки:</b> ${escapeHtml(order.city)}`);
+  }
+  if (order.comment && order.kind !== "custom") {
     lines.push(`<b>Комментарий:</b> ${escapeHtml(order.comment)}`);
+  }
+  if (order.kind !== "custom") {
+    lines.push("", "<i>Оплата на сайте не производилась — согласуйте доставку и выставьте счёт.</i>");
   }
 
   const date = new Date().toLocaleString("ru-RU", { timeZone: "Asia/Almaty" });
@@ -164,7 +195,7 @@ export async function POST(request: Request) {
   } else {
     try {
       const supabase = createSupabaseServerClient();
-      const { error } = await supabase.from("orders").insert({
+      const baseRow = {
         id,
         product_id: parsed.productId,
         product_name: parsed.productName,
@@ -174,8 +205,29 @@ export async function POST(request: Request) {
         phone: parsed.phone,
         comment: parsed.comment,
         status: "new",
+      };
+      const { error } = await supabase.from("orders").insert({
+        ...baseRow,
+        kind: parsed.kind,
+        city: parsed.city,
+        items: parsed.items.length > 0 ? parsed.items : null,
       });
-      if (error) dbError = error.message;
+      if (error && /kind|city|items/.test(error.message)) {
+        // Миграция 2026-12-10 ещё не выполнена: сохраняем в старые колонки,
+        // тип и город дописываем в комментарий, чтобы данные не потерялись
+        console.warn("[api/orders] New order columns missing, using legacy insert:", error.message);
+        const extra = [
+          parsed.kind === "custom" ? "[Мебель на заказ]" : "",
+          parsed.city ? `Город: ${parsed.city}` : "",
+        ].filter(Boolean);
+        const { error: legacyError } = await supabase.from("orders").insert({
+          ...baseRow,
+          comment: [...extra, parsed.comment].filter(Boolean).join(" · "),
+        });
+        if (legacyError) dbError = legacyError.message;
+      } else if (error) {
+        dbError = error.message;
+      }
     } catch (err) {
       dbError = err instanceof Error ? err.message : String(err);
     }

@@ -1,12 +1,17 @@
 export type Locale = "ru" | "kz";
 
-export type CategoryId =
-  | "mattresses"
-  | "beds"
-  | "sofas"
-  | "armchairs"
-  | "tables"
-  | "textiles";
+/** Категории создаются в админке, поэтому id — произвольная строка (slug) */
+export type CategoryId = string;
+
+/** Категории с собственными фильтрами в каталоге */
+export const BUILTIN_CATEGORY_IDS = [
+  "mattresses",
+  "beds",
+  "sofas",
+  "armchairs",
+  "tables",
+  "textiles",
+] as const;
 
 export type MattressSegment = "comfort" | "elite" | "luxe";
 export type SofaType = "straight" | "modular" | "corner";
@@ -144,6 +149,24 @@ export interface AboutSection {
   image: string;
 }
 
+export interface Showroom {
+  id: string;
+  city: string;
+  title: string;
+  address: string;
+  workHours: string;
+  phone?: string;
+  /** Ссылка на 2GIS / Яндекс / Google Maps; если пусто — строится поиск 2GIS по адресу */
+  mapUrl?: string;
+}
+
+/** Заголовки блока «Анатомия комфорта» на странице «О компании» */
+export interface MaterialsBlock {
+  eyebrow: string;
+  title: string;
+  description: string;
+}
+
 export interface AboutContent {
   heroTitle: string;
   heroSubtitle: string;
@@ -157,6 +180,17 @@ export interface AboutContent {
   workHours: string;
   sections?: AboutSection[];
   materials: MaterialTech[];
+  showrooms?: Showroom[];
+  materialsBlock?: MaterialsBlock;
+}
+
+export type OrderKind = "order" | "custom";
+
+export interface OrderItem {
+  name: string;
+  sizeLabel?: string;
+  quantity: number;
+  lineTotal: number;
 }
 
 export interface OrderRequest {
@@ -170,4 +204,7 @@ export interface OrderRequest {
   comment: string;
   createdAt: string;
   status: "new" | "in_progress" | "completed";
+  kind: OrderKind;
+  city: string;
+  items?: OrderItem[];
 }

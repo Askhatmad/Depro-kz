@@ -1,4 +1,5 @@
 import {
+  AboutContent,
   BedSizeType,
   BedStyle,
   BlogBlock,
@@ -6,9 +7,11 @@ import {
   CategoryMeta,
   GalleryItem,
   Locale,
+  MaterialsBlock,
   MattressSegment,
   Product,
   ProductSpec,
+  Showroom,
   SofaType,
 } from "./types";
 
@@ -87,8 +90,21 @@ export const CATEGORIES: CategoryMeta[] = [
   },
 ];
 
-export function getCategoryMeta(id: string): CategoryMeta | undefined {
-  return CATEGORIES.find((c) => c.id === id);
+/**
+ * Актуальный список категорий: стартовые CATEGORIES, затем — то, что пришло из Supabase.
+ * store.fetchCategories() обновляет его после каждой загрузки/сохранения.
+ */
+let categoryRegistry: CategoryMeta[] = CATEGORIES;
+
+export function setCategoryRegistry(list: CategoryMeta[]): void {
+  categoryRegistry = list.length > 0 ? list : CATEGORIES;
+}
+
+export function getCategoryMeta(
+  id: string,
+  list: CategoryMeta[] = categoryRegistry
+): CategoryMeta | undefined {
+  return list.find((c) => c.id === id) ?? CATEGORIES.find((c) => c.id === id);
 }
 
 export function getCategoryName(
@@ -96,9 +112,11 @@ export function getCategoryName(
   locale: Locale = "ru",
   short = false
 ): string {
-  const cat = CATEGORIES.find((c) => c.id === id);
+  const cat = getCategoryMeta(id);
   if (!cat) return id;
-  if (locale === "kz") return short ? cat.shortNameKz : cat.nameKz;
+  if (locale === "kz") {
+    return (short ? cat.shortNameKz : cat.nameKz) || (short ? cat.shortName : cat.name);
+  }
   return short ? cat.shortName : cat.name;
 }
 
@@ -106,7 +124,7 @@ export function getCategoryDescription(
   meta: CategoryMeta,
   locale: Locale = "ru"
 ): string {
-  return locale === "kz" ? meta.descriptionKz : meta.description;
+  return locale === "kz" ? meta.descriptionKz || meta.description : meta.description;
 }
 
 /** Derive mattress segment with fallback for legacy localStorage products */
@@ -410,3 +428,42 @@ export function compressImageToWebP(
     img.src = objectUrl;
   });
 }
+
+/** Список шоурумов; для старых данных без списка — один шоурум из address/workHours */
+export function getShowrooms(about: AboutContent): Showroom[] {
+  if (about.showrooms && about.showrooms.length > 0) return about.showrooms;
+  if (!about.address) return [];
+  return [
+    {
+      id: "showroom-almaty",
+      city: "Алматы",
+      title: "Шоурум DEPRO HOME",
+      address: about.address,
+      workHours: about.workHours,
+      phone: "",
+      mapUrl: "",
+    },
+  ];
+}
+
+/** «Город, адрес» без повтора города, если он уже есть в адресе («г. Алматы, ул. ...») */
+export function formatShowroomAddress(room: Showroom): string {
+  const city = room.city.trim();
+  if (!city || room.address.toLowerCase().includes(city.toLowerCase())) {
+    return room.address;
+  }
+  return `${city}, ${room.address}`;
+}
+
+/** Ссылка «Построить маршрут»: своя ссылка из админки или поиск 2GIS по городу и адресу */
+export function getShowroomMapUrl(room: Showroom): string {
+  if (room.mapUrl && /^https?:\/\//i.test(room.mapUrl)) return room.mapUrl;
+  return `https://2gis.kz/search/${encodeURIComponent(formatShowroomAddress(room))}`;
+}
+
+export const DEFAULT_MATERIALS_BLOCK: MaterialsBlock = {
+  eyebrow: "Анатомия комфорта DEPRO",
+  title: "Материалы и технологии",
+  description:
+    "Сертифицированные компоненты, используемые в каталогах матрасов и кроватей DEPRO коллекции 2026 года.",
+};

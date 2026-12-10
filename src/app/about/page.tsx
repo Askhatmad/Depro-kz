@@ -7,10 +7,12 @@ import { SEED_ABOUT } from "@/lib/seed";
 
 import { AboutSection } from "@/lib/types";
 import { useAbout } from "@/lib/useStoreData";
+import { DEFAULT_MATERIALS_BLOCK } from "@/lib/utils";
 
 export default function AboutPage() {
   const { t } = useLanguage();
   const [about] = useAbout();
+  const block = about.materialsBlock;
 
   const sections: AboutSection[] =
     about.sections && about.sections.length > 0
@@ -96,18 +98,25 @@ export default function AboutPage() {
         <div className="mx-auto max-w-[1280px] px-4 md:px-8">
           <FadeInSection>
             <div className="mb-10 max-w-2xl space-y-2">
+              {/* Тексты блока редактируются в админке («Анатомия комфорта»); до первого
+                  сохранения показываем стандартные RU/KZ-формулировки */}
               <p className="eyebrow">
-                {t("Анатомия комфорта DEPRO", "DEPRO жайлылық анатомиясы")}
+                {block?.eyebrow ||
+                  t(DEFAULT_MATERIALS_BLOCK.eyebrow, "DEPRO жайлылық анатомиясы")}
               </p>
               <h2 className="h2-editorial">
-                {t("Материалы и технологии", "Материалдар мен технологиялар")}
+                {block?.title ||
+                  t(DEFAULT_MATERIALS_BLOCK.title, "Материалдар мен технологиялар")}
               </h2>
-              <p className="text-base text-ink-secondary">
-                {t(
-                  "Сертифицированные компоненты, используемые в каталогах матрасов и кроватей DEPRO коллекции 2026 года.",
-                  "2026 жылғы DEPRO матрастар мен кереуеттер каталогтарында қолданылатын сертификатталған компоненттер."
-                )}
-              </p>
+              {(block ? block.description : true) && (
+                <p className="text-base text-ink-secondary">
+                  {block?.description ||
+                    t(
+                      DEFAULT_MATERIALS_BLOCK.description,
+                      "2026 жылғы DEPRO матрастар мен кереуеттер каталогтарында қолданылатын сертификатталған компоненттер."
+                    )}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -124,7 +133,7 @@ export default function AboutPage() {
                     key={mat.id}
                     className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface"
                   >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={cardImage}
@@ -158,8 +167,8 @@ export default function AboutPage() {
                 </h3>
                 <p className="mt-1 text-sm text-ink-secondary">
                   {t(
-                    "Посмотрите характеристики и актуальные цены на все 16 матрасов и 27 кроватей в каталоге.",
-                    "Каталогтағы барлық 16 матрас пен 27 кереуеттің сипаттамалары мен өзекті бағаларын қараңыз."
+                    "Посмотрите характеристики и актуальные цены на матрасы, кровати и мебель в каталоге.",
+                    "Каталогтағы матрастар, кереуеттер мен жиһаздың сипаттамалары мен өзекті бағаларын қараңыз."
                   )}
                 </p>
               </div>

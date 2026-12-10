@@ -26,6 +26,7 @@ export function OrderModal({
   const { t } = useLanguage();
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
   const [comment, setComment] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -47,11 +48,13 @@ export function OrderModal({
         price,
         customerName: customerName.trim(),
         phone: phone.trim(),
+        city: city.trim(),
         comment: comment.trim(),
       });
       setSubmitted(true);
       setCustomerName("");
       setPhone("");
+      setCity("");
       setComment("");
     } catch (err) {
       setSubmitError(
@@ -95,12 +98,12 @@ export function OrderModal({
           <div className="space-y-4 py-4 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-accent" />
             <h3 className="text-xl font-semibold text-ink">
-              {t("Заявка отправлена", "Өтінім жіберілді")}
+              {t("Заявка принята", "Өтінім қабылданды")}
             </h3>
             <p className="text-sm text-ink-secondary">
               {t(
-                "Менеджер DEPRO HOME свяжется с вами в ближайшее время и подтвердит детали заказа.",
-                "DEPRO HOME менеджері жақын арада сізбен байланысып, тапсырыс мәліметтерін растайды."
+                "Менеджер DEPRO HOME свяжется с вами, согласует доставку и выставит счёт.",
+                "DEPRO HOME менеджері сізбен байланысып, жеткізуді келісіп, шот жібереді."
               )}
             </p>
             <button
@@ -114,7 +117,7 @@ export function OrderModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1 pr-8">
-              <p className="eyebrow">{t("Оформление заказа", "Тапсырысты рәсімдеу")}</p>
+              <p className="eyebrow">{t("Заявка на покупку", "Сатып алуға өтінім")}</p>
               <h3 className="text-xl font-semibold text-ink">{productName}</h3>
               <p className="text-sm text-ink-secondary tabular-nums">
                 {sizeLabel ? `${t("Размер", "Өлшемі")}: ${sizeLabel} · ` : ""}
@@ -152,6 +155,19 @@ export function OrderModal({
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-ink">
+                {t("Город доставки", "Жеткізу қаласы")}
+              </label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder={t("Алматы, Астана, Шымкент...", "Алматы, Астана, Шымкент...")}
+                className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-ink outline-none focus:border-ink"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-ink">
                 {t("Комментарий", "Түсініктеме")}
               </label>
               <textarea
@@ -159,8 +175,8 @@ export function OrderModal({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t(
-                  "Город доставки, нужная ткань или нестандартный размер",
-                  "Жеткізу қаласы, қажетті мата немесе стандарттан тыс өлшем"
+                  "Нужная ткань, нестандартный размер, удобное время звонка",
+                  "Қажетті мата, стандарттан тыс өлшем, қоңырауға ыңғайлы уақыт"
                 )}
                 className="w-full rounded-xl border border-border bg-background p-3 text-sm text-ink outline-none focus:border-ink"
               />
@@ -184,6 +200,12 @@ export function OrderModal({
                 ? t("Отправка...", "Жіберілуде...")
                 : t("Отправить заявку", "Өтінім жіберу")}
             </button>
+            <p className="text-center text-xs text-ink-secondary">
+              {t(
+                "Оплата на сайте не требуется: менеджер согласует доставку и выставит счёт.",
+                "Сайтта төлем жасаудың қажеті жоқ: менеджер жеткізуді келісіп, шот жібереді."
+              )}
+            </p>
           </form>
         )}
       </div>

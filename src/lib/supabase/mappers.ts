@@ -10,12 +10,15 @@ import {
   GalleryItem,
   HeroSlide,
   MaterialTech,
+  MaterialsBlock,
   MattressSegment,
+  OrderItem,
   OrderRequest,
   Product,
   ProductSize,
   ProductSpec,
   Review,
+  Showroom,
   SofaType,
 } from "@/lib/types";
 
@@ -109,6 +112,9 @@ export interface AboutContentRow {
   work_hours: string;
   sections: AboutSection[] | null;
   materials: MaterialTech[] | null;
+  /** Колонки из миграции 2026-12-10; до её выполнения отсутствуют */
+  showrooms?: Showroom[] | null;
+  materials_block?: MaterialsBlock | null;
 }
 
 export interface OrderRow {
@@ -122,6 +128,9 @@ export interface OrderRow {
   comment: string;
   created_at: string;
   status: string;
+  kind?: string | null;
+  city?: string | null;
+  items?: OrderItem[] | null;
 }
 
 export function mapCategoryRow(row: CategoryRow): CategoryMeta {
@@ -317,6 +326,11 @@ export function mapAboutRow(row: AboutContentRow): AboutContent {
     workHours: row.work_hours,
     sections: Array.isArray(row.sections) ? row.sections : undefined,
     materials: Array.isArray(row.materials) ? row.materials : [],
+    showrooms: Array.isArray(row.showrooms) ? row.showrooms : undefined,
+    materialsBlock:
+      row.materials_block && typeof row.materials_block === "object"
+        ? row.materials_block
+        : undefined,
   };
 }
 
@@ -335,6 +349,8 @@ export function toAboutRow(about: AboutContent): AboutContentRow {
     work_hours: about.workHours,
     sections: about.sections ?? null,
     materials: about.materials ?? [],
+    showrooms: about.showrooms ?? null,
+    materials_block: about.materialsBlock ?? null,
   };
 }
 
@@ -354,5 +370,8 @@ export function mapOrderRow(row: OrderRow): OrderRequest {
     comment: row.comment ?? "",
     createdAt: row.created_at,
     status,
+    kind: row.kind === "custom" ? "custom" : "order",
+    city: row.city ?? "",
+    items: Array.isArray(row.items) ? row.items : undefined,
   };
 }

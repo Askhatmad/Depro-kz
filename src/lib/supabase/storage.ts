@@ -9,13 +9,15 @@ export type MediaFolder =
   | "slides"
   | "gallery"
   | "about"
+  | "categories"
   | "general";
 
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024; // 20 MB
 
 export async function uploadImageToStorage(
   file: File,
-  folder: MediaFolder = "general"
+  folder: MediaFolder = "general",
+  maxWidth = 1600
 ): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Можно загружать только изображения (JPG, PNG, WebP).");
@@ -24,7 +26,7 @@ export async function uploadImageToStorage(
     throw new Error("Файл слишком большой (максимум 20 МБ до сжатия).");
   }
 
-  const webpBlob = await compressImageToWebP(file, 1600, 0.8);
+  const webpBlob = await compressImageToWebP(file, maxWidth, 0.8);
   const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
   const storagePath = `${folder}/${uniqueName}`;
 
