@@ -315,3 +315,7 @@ alter table public.blog_posts add column if not exists translations jsonb;
 alter table public.hero_slides add column if not exists translations jsonb;
 alter table public.gallery_items add column if not exists translations jsonb;
 alter table public.about_content add column if not exists translations jsonb;
+
+-- 6. Редактируемые блоки: «Почему DEPRO HOME» на главной и страница «Мебель на заказ»
+alter table public.about_content add column if not exists advantages jsonb;
+alter table public.about_content add column if not exists custom_page jsonb;

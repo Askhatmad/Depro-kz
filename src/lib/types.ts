@@ -221,6 +221,45 @@ export interface CustomQuiz {
   questions: QuizQuestion[];
 }
 
+/** Иконки для карточек «Почему DEPRO HOME» (выбираются в админке) */
+export type AdvantageIcon =
+  | "factory"
+  | "clock"
+  | "truck"
+  | "shield"
+  | "ruler"
+  | "award"
+  | "leaf"
+  | "sparkles"
+  | "heart"
+  | "star";
+
+export interface AdvantageItem {
+  id: string;
+  icon: AdvantageIcon;
+  title: string;
+  description: string;
+}
+
+/** Блок «Почему DEPRO HOME» на главной */
+export interface AdvantagesBlock {
+  eyebrow: string;
+  title: string;
+  items: AdvantageItem[];
+}
+
+/** Тексты и баннеры страницы «Мебель на заказ» */
+export interface CustomPageContent {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  /** Баннеры под заголовком (как слайдер на главной) */
+  banners: HeroSlide[];
+  worksEyebrow: string;
+  worksTitle: string;
+  worksSubtitle: string;
+}
+
 export interface AboutContent {
   heroTitle: string;
   heroSubtitle: string;
@@ -237,6 +276,8 @@ export interface AboutContent {
   showrooms?: Showroom[];
   materialsBlock?: MaterialsBlock;
   customQuiz?: CustomQuiz;
+  advantages?: AdvantagesBlock;
+  customPage?: CustomPageContent;
   translations?: Translations;
 }
 

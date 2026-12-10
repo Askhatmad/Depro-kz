@@ -83,7 +83,7 @@ export function galleryFields(g: GalleryItem): TranslatableField[] {
 }
 
 /** Части раздела «О компании»: каждая вкладка админки переводит свою часть */
-export type AboutPart = "about" | "materials" | "contacts";
+export type AboutPart = "about" | "materials" | "contacts" | "advantages" | "customPage";
 
 export function aboutFields(a: AboutContent, part?: AboutPart): TranslatableField[] {
   const about: TranslatableField[] = [
@@ -117,10 +117,44 @@ export function aboutFields(a: AboutContent, part?: AboutPart): TranslatableFiel
       ...field(`showrooms.#${r.id}.workHours`, `Шоурум ${i + 1}: режим работы`, r.workHours),
     ]),
   ];
+  const adv = a.advantages;
+  const advantages: TranslatableField[] = adv
+    ? [
+        ...field("advantages.eyebrow", "Надзаголовок", adv.eyebrow),
+        ...field("advantages.title", "Заголовок", adv.title),
+        ...adv.items.flatMap((it, i) => [
+          ...field(`advantages.items.#${it.id}.title`, `Карточка ${i + 1}: заголовок`, it.title),
+          ...field(
+            `advantages.items.#${it.id}.description`,
+            `Карточка ${i + 1}: текст`,
+            it.description,
+            true
+          ),
+        ]),
+      ]
+    : [];
+  const cp = a.customPage;
+  const customPage: TranslatableField[] = cp
+    ? [
+        ...field("customPage.eyebrow", "Надзаголовок страницы", cp.eyebrow),
+        ...field("customPage.title", "Заголовок страницы", cp.title),
+        ...field("customPage.subtitle", "Подзаголовок страницы", cp.subtitle, true),
+        ...cp.banners.flatMap((b, i) => [
+          ...field(`customPage.banners.#${b.id}.title`, `Баннер ${i + 1}: заголовок`, b.title),
+          ...field(`customPage.banners.#${b.id}.subtitle`, `Баннер ${i + 1}: текст`, b.subtitle, true),
+          ...field(`customPage.banners.#${b.id}.buttonText`, `Баннер ${i + 1}: кнопка`, b.buttonText),
+        ]),
+        ...field("customPage.worksEyebrow", "Примеры работ: надзаголовок", cp.worksEyebrow),
+        ...field("customPage.worksTitle", "Примеры работ: заголовок", cp.worksTitle),
+        ...field("customPage.worksSubtitle", "Примеры работ: описание", cp.worksSubtitle, true),
+      ]
+    : [];
   if (part === "about") return about;
   if (part === "materials") return materials;
   if (part === "contacts") return contacts;
-  return [...about, ...materials, ...contacts];
+  if (part === "advantages") return advantages;
+  if (part === "customPage") return customPage;
+  return [...about, ...materials, ...contacts, ...advantages, ...customPage];
 }
 
 /* ---------- Статусы и чистка ---------- */

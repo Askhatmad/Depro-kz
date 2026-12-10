@@ -441,9 +441,9 @@ export async function saveAbout(about: AboutContent): Promise<AboutContent> {
     .select("*")
     .single();
   if (error) {
-    if (/showrooms|materials_block|custom_quiz/.test(error.message)) {
+    if (/showrooms|materials_block|custom_quiz|advantages|custom_page/.test(error.message)) {
       throw new Error(
-        "В базе нет новых колонок (шоурумы, «Анатомия комфорта», квиз «На заказ»). Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз."
+        "В базе нет новых колонок (шоурумы, «Анатомия комфорта», квиз и страница «На заказ», «Почему DEPRO HOME»). Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз."
       );
     }
     throw new Error(saveErrorMessage("Не удалось сохранить раздел «О компании»", error.message));

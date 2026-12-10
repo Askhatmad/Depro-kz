@@ -11,6 +11,8 @@ import {
   HeroSlide,
   MaterialTech,
   MaterialsBlock,
+  AdvantagesBlock,
+  CustomPageContent,
   CustomQuiz,
   Translations,
   MattressSegment,
@@ -129,6 +131,9 @@ export interface AboutContentRow {
   materials_block?: MaterialsBlock | null;
   /** Колонка из миграции 2026-12-10 (раздел 4) */
   custom_quiz?: CustomQuiz | null;
+  /** Колонки из миграции 2026-12-10 (раздел 6) */
+  advantages?: AdvantagesBlock | null;
+  custom_page?: CustomPageContent | null;
   /** Колонка из миграции 2026-12-10 (раздел 5) */
   translations?: Translations | null;
 }
@@ -357,6 +362,10 @@ export function mapAboutRow(row: AboutContentRow): AboutContent {
       row.custom_quiz && typeof row.custom_quiz === "object"
         ? row.custom_quiz
         : undefined,
+    advantages:
+      row.advantages && typeof row.advantages === "object" ? row.advantages : undefined,
+    customPage:
+      row.custom_page && typeof row.custom_page === "object" ? row.custom_page : undefined,
     translations: readTranslations(row.translations),
   };
 }
@@ -381,6 +390,8 @@ export function toAboutRow(about: AboutContent): AboutContentRow {
     // Колонку отправляем только когда квиз настроен: иначе сохранение других
     // вкладок не упадёт, пока миграция не выполнена
     ...(about.customQuiz ? { custom_quiz: about.customQuiz } : {}),
+    ...(about.advantages ? { advantages: about.advantages } : {}),
+    ...(about.customPage ? { custom_page: about.customPage } : {}),
     ...translationsColumn(about.translations),
   };
 }

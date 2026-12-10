@@ -1232,7 +1232,7 @@ export function AdminGalleryTab() {
     setEditing({
       id: `gal-${Date.now()}`,
       title: "",
-      category: "Кровати",
+      category: "",
       image: "",
       images: [],
       description: "",
@@ -1297,10 +1297,11 @@ export function AdminGalleryTab() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-ink">Галерея работ</h2>
+          <h2 className="text-xl font-semibold text-ink">Примеры работ</h2>
           <p className="text-sm text-ink-secondary">
-            Загружайте сразу несколько фото для каждого проекта — клиенты
-            смогут листать их в карточке.
+            Показываются на странице «Мебель на заказ» и в галерее. По полю
+            «Категория» строятся вкладки (Кухни, Шкафы…) — пишите одну и ту же
+            категорию одинаково. Загружайте сразу несколько фото на проект.
           </p>
         </div>
         <button
@@ -1334,7 +1335,8 @@ export function AdminGalleryTab() {
             <input
               type="text"
               required
-              placeholder="Категория (Кровати, Матрасы...)"
+              placeholder="Категория (Кухни, Шкафы, Гардеробные...)"
+              list="gallery-categories"
               value={editing.category}
               onChange={(e) =>
                 setEditing({ ...editing, category: e.target.value })
@@ -1342,6 +1344,20 @@ export function AdminGalleryTab() {
               className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
             />
           </div>
+
+          <datalist id="gallery-categories">
+            {[
+              ...new Set([
+                "Кухни",
+                "Шкафы",
+                "Гардеробные",
+                "Кровати",
+                ...items.map((g) => g.category.trim()).filter(Boolean),
+              ]),
+            ].map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
 
           <div className="space-y-3 rounded-2xl border border-border bg-muted/50 p-4">
             <p className="text-xs font-semibold text-ink">

@@ -32,9 +32,15 @@ const SLIDE_KZ: Record<
 
 interface HeroSliderProps {
   slides: HeroSlide[];
+  /** "banner" — пониже и в скруглённой рамке, для баннера внутри страницы */
+  variant?: "hero" | "banner";
+  /** Заголовок слайда как h1 (главная) или h2 (когда у страницы уже есть h1) */
+  titleAs?: "h1" | "h2";
 }
 
-export function HeroSlider({ slides }: HeroSliderProps) {
+export function HeroSlider({ slides, variant = "hero", titleAs = "h1" }: HeroSliderProps) {
+  const Title = titleAs;
+  const isBanner = variant === "banner";
   const { locale, t } = useLanguage();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -63,7 +69,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
 
   return (
     <section
-      className="relative w-full overflow-hidden bg-[#141414]"
+      className={`relative w-full overflow-hidden bg-[#141414] ${isBanner ? "rounded-3xl" : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -82,7 +88,11 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       aria-roledescription="carousel"
       aria-label={t("Акции и новости DEPRO", "DEPRO акциялары мен жаңалықтары")}
     >
-      <div className="relative h-[460px] sm:h-[520px] lg:h-[580px] w-full">
+      <div
+        className={`relative w-full ${
+          isBanner ? "h-[420px] sm:h-[440px] lg:h-[480px]" : "h-[460px] sm:h-[520px] lg:h-[580px]"
+        }`}
+      >
         {slides.map((slide, i) => {
           const active = i === safeIndex;
           const kz = locale === "kz" ? SLIDE_KZ[slide.id] : undefined;
@@ -105,12 +115,24 @@ export function HeroSlider({ slides }: HeroSliderProps) {
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35" />
 
-              <div className="relative z-10 mx-auto flex h-full max-w-[1280px] items-center px-4 md:px-16">
+              <div
+                className={`relative z-10 mx-auto flex h-full max-w-[1280px] items-center ${
+                  isBanner ? "px-6 md:px-14" : "px-4 md:px-16"
+                }`}
+              >
                 <div className="max-w-2xl space-y-5 text-white">
                   <p className="eyebrow text-[#D8B994]">DEPRO HOME · {t("Алматы", "Алматы")}</p>
-                  <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.02em] text-white md:text-[48px] lg:text-[56px]">
-                    {slideTitle}
-                  </h1>
+                  {slideTitle && (
+                    <Title
+                      className={`font-semibold leading-[1.15] tracking-[-0.02em] text-white ${
+                        isBanner
+                          ? "text-[28px] md:text-[40px] lg:text-[46px]"
+                          : "text-[32px] md:text-[48px] lg:text-[56px]"
+                      }`}
+                    >
+                      {slideTitle}
+                    </Title>
+                  )}
                   <p className="max-w-xl text-base leading-relaxed text-white/85 md:text-lg">
                     {slideSubtitle}
                   </p>

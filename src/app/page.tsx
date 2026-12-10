@@ -1,61 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowRight,
-  Clock,
-  Factory,
-  ShieldCheck,
-  Star,
-  Truck,
-} from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { BestsellersCarousel } from "@/components/home/BestsellersCarousel";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { FadeInSection } from "@/components/ui/FadeInSection";
 import { useLanguage } from "@/lib/i18n";
 
-import { useSiteBlogPosts, useSiteProducts, useReviews, useSiteSlides } from "@/lib/useStoreData";
+import { ADVANTAGE_ICONS, getAdvantages } from "@/lib/pageContent";
+import {
+  useReviews,
+  useSiteAbout,
+  useSiteBlogPosts,
+  useSiteProducts,
+  useSiteSlides,
+} from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
-
-const ADVANTAGES = [
-  {
-    icon: Factory,
-    titleRu: "Производство СТ-KZ в Алматы",
-    titleKz: "Алматыдағы СТ-KZ өндірісі",
-    descRu:
-      "Полный цикл без посредников: от навивки независимых пружин до каркасов кроватей из натурального бруса и берёзовой фанеры.",
-    descKz:
-      "Делдалсыз толық цикл: тәуелсіз серіппелерді ораудан бастап, табиғи брус пен қайың фанерінен кереует қаңқасын жасауға дейін.",
-  },
-  {
-    icon: Clock,
-    titleRu: "Любые размеры за 24 часа",
-    titleKz: "Кез келген өлшем 24 сағатта",
-    descRu:
-      "Изготовим матрас по индивидуальным меркам вашей кровати за одни сутки с сохранением полной заводской гарантии.",
-    descKz:
-      "Кереуетіңіздің жеке өлшемдері бойынша толық зауыттық кепілдікті сақтай отырып, бір тәулік ішінде матрас жасап береміз.",
-  },
-  {
-    icon: Truck,
-    titleRu: "Бесплатная доставка и сборка",
-    titleKz: "Тегін жеткізу және жинау",
-    descRu:
-      "По Алматы — доставка и профессиональная сборка кроватей бесплатно. Бережная логистика по всему Казахстану.",
-    descKz:
-      "Алматы бойынша жеткізу және кереуеттерді кәсіби жинау тегін. Бүкіл Қазақстан бойынша ұқыпты жеткізу.",
-  },
-  {
-    icon: ShieldCheck,
-    titleRu: "Гарантия до 10 лет и хранение",
-    titleKz: "10 жылға дейін кепілдік және сақтау",
-    descRu:
-      "Честная гарантия производителя. Если ремонт ещё не окончен — бесплатно сохраним ваш заказ на нашем складе.",
-    descKz:
-      "Өндірушінің адал кепілдігі. Егер жөндеу әлі аяқталмаса — тапсырысыңызды қоймамызда тегін сақтаймыз.",
-  },
-];
 
 export default function HomePage() {
   const { locale, t } = useLanguage();
@@ -63,6 +24,8 @@ export default function HomePage() {
   const [products] = useSiteProducts();
   const [posts] = useSiteBlogPosts();
   const [reviews] = useReviews();
+  const [about] = useSiteAbout();
+  const advantages = getAdvantages(about, locale);
 
   const bestsellers = products.filter((p) => p.isBestseller);
   const latestPosts = posts.slice(0, 3);
@@ -122,31 +85,32 @@ export default function HomePage() {
       <section className="mx-auto max-w-[1280px] px-4 py-14 md:px-8 md:py-24">
         <FadeInSection>
           <div className="mb-8 space-y-2 md:mb-12">
-            <p className="eyebrow">{t("Почему DEPRO HOME", "Неліктен DEPRO HOME")}</p>
-            <h2 className="h2-editorial">
-              {t(
-                "Собственный стандарт тишины и качества",
-                "Тыныштық пен сапаның меншікті стандарты"
-              )}
-            </h2>
+            {advantages.eyebrow && <p className="eyebrow">{advantages.eyebrow}</p>}
+            {advantages.title && <h2 className="h2-editorial">{advantages.title}</h2>}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
-            {ADVANTAGES.map((adv) => {
-              const Icon = adv.icon;
+          <div
+            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 ${
+              advantages.items.length % 3 === 0 && advantages.items.length % 4 !== 0
+                ? "lg:grid-cols-3"
+                : "lg:grid-cols-4"
+            }`}
+          >
+            {advantages.items.map((adv) => {
+              const Icon = ADVANTAGE_ICONS[adv.icon].Icon;
               return (
                 <div
-                  key={adv.titleRu}
+                  key={adv.id}
                   className="rounded-2xl border border-border bg-surface p-6 space-y-4"
                 >
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-accent">
                     <Icon className="h-6 w-6" />
                   </div>
                   <h3 className="text-lg font-semibold text-ink">
-                    {t(adv.titleRu, adv.titleKz)}
+                    {adv.title}
                   </h3>
                   <p className="text-sm leading-relaxed text-ink-secondary">
-                    {t(adv.descRu, adv.descKz)}
+                    {adv.description}
                   </p>
                 </div>
               );
@@ -190,7 +154,6 @@ export default function HomePage() {
           <FadeInSection>
             <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end md:mb-12">
               <div className="space-y-2">
-                <p className="eyebrow">{t("Экспертиза сна", "Ұйқы сараптамасы")}</p>
                 <h2 className="h2-editorial">
                   {t("Советы по выбору и уходу", "Таңдау және күтім кеңестері")}
                 </h2>

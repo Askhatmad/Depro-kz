@@ -27,6 +27,10 @@ import {
   AdminContactsTab,
   AdminMaterialsTab,
 } from "@/components/admin/AdminContactsTabs";
+import {
+  AdminAdvantagesTab,
+  AdminCustomPageTab,
+} from "@/components/admin/AdminPageBlocksTabs";
 import { AdminQuizTab } from "@/components/admin/AdminQuizTab";
 import { ProductEditorModal } from "@/components/admin/ProductEditorModal";
 
@@ -54,6 +58,8 @@ type AdminTab =
   | "materials"
   | "contacts"
   | "quiz"
+  | "advantages"
+  | "customPage"
   | "reviews"
   | "gallery"
   | "orders";
@@ -64,13 +70,15 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: "categories", label: "Категории" },
   { id: "bestsellers", label: "Хиты" },
   { id: "slides", label: "Слайдер" },
+  { id: "advantages", label: "Почему DEPRO HOME" },
   { id: "posts", label: "Статьи" },
   { id: "about", label: "О компании" },
   { id: "materials", label: "Анатомия комфорта" },
   { id: "contacts", label: "Контакты и шоурумы" },
+  { id: "customPage", label: "Страница «На заказ»" },
   { id: "quiz", label: "Квиз «На заказ»" },
   { id: "reviews", label: "Отзывы" },
-  { id: "gallery", label: "Галерея" },
+  { id: "gallery", label: "Примеры работ" },
 ];
 
 function translateAuthError(message: string): string {
@@ -488,6 +496,8 @@ export default function AdminPage() {
       {activeTab === "materials" && <AdminMaterialsTab />}
       {activeTab === "contacts" && <AdminContactsTab />}
       {activeTab === "quiz" && <AdminQuizTab />}
+      {activeTab === "advantages" && <AdminAdvantagesTab />}
+      {activeTab === "customPage" && <AdminCustomPageTab />}
       {activeTab === "reviews" && <AdminReviewsTab />}
       {activeTab === "gallery" && <AdminGalleryTab />}
       {activeTab === "orders" && <AdminOrdersTab />}

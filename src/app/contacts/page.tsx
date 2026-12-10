@@ -41,68 +41,50 @@ export default function ContactsPage() {
 
       <section className="mx-auto max-w-[1280px] px-4 py-12 md:px-8 md:py-20">
         <FadeInSection>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-6">
-              <div className="space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-accent">
-                  <Phone className="h-5 w-5" />
-                </div>
-                <h2 className="text-lg font-semibold text-ink">
-                  {t("Телефон", "Телефон")}
-                </h2>
-                <p className="text-sm text-ink-secondary">
-                  {t(
-                    "Консультация по размерам, жёсткости матрасов и выбору тканей для кроватей.",
-                    "Өлшемдер, матрас қаттылығы және кереует маталарын таңдау бойынша кеңес."
-                  )}
-                </p>
-              </div>
+          <div className="flex flex-col gap-8 rounded-2xl bg-[#141414] p-6 text-white sm:p-8 lg:flex-row lg:items-center lg:justify-between lg:p-10">
+            <div className="max-w-xl space-y-3">
+              <p className="eyebrow text-[#D8B994]">
+                {t("Быстрая связь", "Жылдам байланыс")}
+              </p>
+              <h2 className="text-xl font-semibold text-white md:text-2xl">
+                {t(
+                  "Позвоните или напишите нам в WhatsApp и Instagram",
+                  "Бізге қоңырау шалыңыз немесе WhatsApp пен Instagram-ға жазыңыз"
+                )}
+              </h2>
+              <p className="text-sm leading-relaxed text-white/75">
+                {t(
+                  "Проконсультируем по размерам и жёсткости матрасов, рассчитаем нестандартный размер, отправим палитру тканей и сориентируем по срокам доставки.",
+                  "Матрастардың өлшемі мен қаттылығы бойынша кеңес береміз, стандарттан тыс өлшемді есептеп, мата палитрасын жібереміз және жеткізу мерзімін нақтылаймыз."
+                )}
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-2.5 lg:w-[320px] lg:shrink-0">
               <a
                 href={`tel:${about.phone.replace(/[^+\d]/g, "")}`}
-                className="text-lg font-bold text-ink hover:text-accent transition-colors tabular-nums"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#D8B994] px-5 text-base font-bold text-ink tabular-nums transition-colors hover:bg-[#cfae86]"
               >
-                {about.phone}
+                <Phone className="h-4 w-4" />
+                <span>{about.phone}</span>
               </a>
-            </div>
-
-            <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#141414] p-6 text-white">
-              <div className="space-y-3">
-                <p className="eyebrow text-[#D8B994]">
-                  {t("Быстрая связь", "Жылдам байланыс")}
-                </p>
-                <h2 className="text-xl font-semibold text-white">
-                  {t(
-                    "Напишите нам в WhatsApp или Instagram",
-                    "Бізге WhatsApp немесе Instagram арқылы жазыңыз"
-                  )}
-                </h2>
-                <p className="text-sm text-white/75">
-                  {t(
-                    "Рассчитаем нестандартный размер, отправим палитру тканей и сориентируем по срокам доставки.",
-                    "Стандарттан тыс өлшемді есептеп, мата палитрасын жібереміз және жеткізу мерзімін нақтылаймыз."
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row lg:flex-col">
-                <a
-                  href={`https://wa.me/${about.whatsapp}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-muted"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>{t("Написать в WhatsApp", "WhatsApp-қа жазу")}</span>
-                </a>
-                <a
-                  href={about.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
-                >
-                  <span>Instagram @depro.home</span>
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              </div>
+              <a
+                href={`https://wa.me/${about.whatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-muted"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>{t("Написать в WhatsApp", "WhatsApp-қа жазу")}</span>
+              </a>
+              <a
+                href={about.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+              >
+                <span>Instagram @depro.home</span>
+                <ExternalLink className="h-4 w-4" />
+              </a>
             </div>
           </div>
 

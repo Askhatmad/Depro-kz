@@ -29,7 +29,6 @@ export function Header() {
     { href: "/blog", label: t("Советы", "Кеңестер") },
     { href: "/about", label: t("О компании", "Компания туралы") },
     { href: "/reviews", label: t("Отзывы", "Пікірлер") },
-    { href: "/gallery", label: t("Галерея работ", "Жұмыстар галереясы") },
     { href: "/contacts", label: t("Контакты", "Байланыс") },
   ];
 
