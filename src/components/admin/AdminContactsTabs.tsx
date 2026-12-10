@@ -12,8 +12,16 @@ import {
   useAdminMutation,
   useSavedFlash,
 } from "@/components/admin/adminShared";
+import { TranslationPanel } from "@/components/admin/TranslationPanel";
 import { saveAbout } from "@/lib/store";
-import { AboutContent, MaterialsBlock, MaterialTech, Showroom } from "@/lib/types";
+import { aboutFields, pruneTranslations } from "@/lib/translations";
+import {
+  AboutContent,
+  MaterialsBlock,
+  MaterialTech,
+  Showroom,
+  Translations,
+} from "@/lib/types";
 import { useAbout } from "@/lib/useStoreData";
 import {
   DEFAULT_MATERIALS_BLOCK,
@@ -37,7 +45,12 @@ function SaveButton({ busy, saved }: { busy: boolean; saved: boolean }) {
 export function AdminMaterialsTab() {
   const [about] = useAbout();
   // key: форма пересоздаётся, когда данные пришли из Supabase или сохранены
-  return <MaterialsForm key={JSON.stringify([about.materials, about.materialsBlock])} about={about} />;
+  return (
+    <MaterialsForm
+      key={JSON.stringify([about.materials, about.materialsBlock, about.translations])}
+      about={about}
+    />
+  );
 }
 
 function MaterialsForm({ about }: { about: AboutContent }) {
@@ -45,6 +58,10 @@ function MaterialsForm({ about }: { about: AboutContent }) {
     about.materialsBlock ?? DEFAULT_MATERIALS_BLOCK
   );
   const [materials, setMaterials] = useState<MaterialTech[]>(about.materials);
+  const [translations, setTranslations] = useState<Translations | undefined>(
+    about.translations
+  );
+  const draft: AboutContent = { ...about, materialsBlock: block, materials, translations };
   const { busy, error, run } = useAdminMutation();
   const { saved, flash } = useSavedFlash();
 
@@ -55,7 +72,11 @@ function MaterialsForm({ about }: { about: AboutContent }) {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     void run(
-      () => saveAbout({ ...about, materialsBlock: block, materials }),
+      () =>
+        saveAbout({
+          ...draft,
+          translations: pruneTranslations(translations, aboutFields(draft)),
+        }),
       flash
     );
   };
@@ -199,6 +220,13 @@ function MaterialsForm({ about }: { about: AboutContent }) {
           ))}
         </div>
       </div>
+
+      <TranslationPanel
+        fields={aboutFields(draft, "materials")}
+        value={translations}
+        onChange={setTranslations}
+        context="блок о материалах и технологиях матрасов на странице «О компании»"
+      />
     </form>
   );
 }
@@ -214,6 +242,7 @@ export function AdminContactsTab() {
         about.instagram,
         about.showrooms,
         about.address,
+        about.translations,
       ])}
       about={about}
     />
@@ -225,6 +254,9 @@ function ContactsForm({ about }: { about: AboutContent }) {
   const [whatsapp, setWhatsapp] = useState(about.whatsapp);
   const [instagram, setInstagram] = useState(about.instagram);
   const [showrooms, setShowrooms] = useState<Showroom[]>(getShowrooms(about));
+  const [translations, setTranslations] = useState<Translations | undefined>(
+    about.translations
+  );
   const { busy, error, run } = useAdminMutation();
   const { saved, flash } = useSavedFlash();
   const [formError, setFormError] = useState("");
@@ -252,17 +284,21 @@ function ContactsForm({ about }: { about: AboutContent }) {
     }
     setFormError("");
     const first = clean[0];
+    const next: AboutContent = {
+      ...about,
+      phone: phone.trim(),
+      whatsapp: whatsapp.replace(/\D/g, ""),
+      instagram: instagram.trim(),
+      showrooms: clean,
+      // Старые поля = первый шоурум (для совместимости)
+      address: first?.address ?? "",
+      workHours: first?.workHours ?? about.workHours,
+    };
     void run(
       () =>
         saveAbout({
-          ...about,
-          phone: phone.trim(),
-          whatsapp: whatsapp.replace(/\D/g, ""),
-          instagram: instagram.trim(),
-          showrooms: clean,
-          // Старые поля = первый шоурум (для совместимости)
-          address: first?.address ?? "",
-          workHours: first?.workHours ?? about.workHours,
+          ...next,
+          translations: pruneTranslations(translations, aboutFields(next)),
         }),
       flash
     );
@@ -475,6 +511,26 @@ function ContactsForm({ about }: { about: AboutContent }) {
           ))}
         </div>
       </div>
+
+      <TranslationPanel
+        fields={aboutFields(
+          {
+            ...about,
+            showrooms: showrooms.map((r) => ({
+              ...r,
+              city: r.city.trim(),
+              title: r.title.trim(),
+              address: r.address.trim(),
+              workHours: r.workHours.trim(),
+            })),
+            workHours: showrooms[0]?.workHours.trim() ?? about.workHours,
+          },
+          "contacts"
+        )}
+        value={translations}
+        onChange={setTranslations}
+        context="адреса и режим работы шоурумов мебельного магазина"
+      />
     </form>
   );
 }

@@ -11,6 +11,8 @@ import {
   HeroSlide,
   MaterialTech,
   MaterialsBlock,
+  CustomQuiz,
+  Translations,
   MattressSegment,
   OrderItem,
   OrderRequest,
@@ -21,6 +23,7 @@ import {
   Showroom,
   SofaType,
 } from "@/lib/types";
+import { readTranslations, translationsColumn } from "@/lib/translations";
 
 export interface CategoryRow {
   id: string;
@@ -51,9 +54,12 @@ export interface ProductRow {
   images: string[] | null;
   in_stock: boolean;
   is_bestseller: boolean;
-  kaspi_link: string | null;
+  /** Колонка осталась в базе от оплаты через Kaspi, сайт её больше не использует */
+  kaspi_link?: string | null;
   is_demo: boolean | null;
   created_at: string;
+  /** Колонка из миграции 2026-12-10 (раздел 5) */
+  translations?: Translations | null;
 }
 
 export interface HeroSlideRow {
@@ -64,6 +70,8 @@ export interface HeroSlideRow {
   button_text: string;
   link: string;
   sort_order: number;
+  /** Колонка из миграции 2026-12-10 (раздел 5) */
+  translations?: Translations | null;
 }
 
 export interface BlogPostRow {
@@ -78,6 +86,8 @@ export interface BlogPostRow {
   image: string;
   published_at: string;
   read_time: string;
+  /** Колонка из миграции 2026-12-10 (раздел 5) */
+  translations?: Translations | null;
 }
 
 export interface ReviewRow {
@@ -96,6 +106,8 @@ export interface GalleryItemRow {
   image: string;
   images: string[] | null;
   description: string | null;
+  /** Колонка из миграции 2026-12-10 (раздел 5) */
+  translations?: Translations | null;
 }
 
 export interface AboutContentRow {
@@ -115,6 +127,10 @@ export interface AboutContentRow {
   /** Колонки из миграции 2026-12-10; до её выполнения отсутствуют */
   showrooms?: Showroom[] | null;
   materials_block?: MaterialsBlock | null;
+  /** Колонка из миграции 2026-12-10 (раздел 4) */
+  custom_quiz?: CustomQuiz | null;
+  /** Колонка из миграции 2026-12-10 (раздел 5) */
+  translations?: Translations | null;
 }
 
 export interface OrderRow {
@@ -178,9 +194,9 @@ export function mapProductRow(row: ProductRow): Product {
     images: Array.isArray(row.images) ? row.images : [],
     inStock: Boolean(row.in_stock),
     isBestseller: Boolean(row.is_bestseller),
-    kaspiLink: row.kaspi_link ?? undefined,
     isDemo: Boolean(row.is_demo),
     createdAt: row.created_at,
+    translations: readTranslations(row.translations),
   };
 }
 
@@ -206,9 +222,9 @@ export function toProductRow(product: Product): ProductRow {
     images: product.images ?? [],
     in_stock: product.inStock,
     is_bestseller: product.isBestseller,
-    kaspi_link: product.kaspiLink?.trim() || null,
     is_demo: Boolean(product.isDemo),
     created_at: product.createdAt || new Date().toISOString(),
+    ...translationsColumn(product.translations),
   };
 }
 
@@ -221,6 +237,7 @@ export function mapHeroSlideRow(row: HeroSlideRow): HeroSlide {
     buttonText: row.button_text,
     link: row.link,
     order: Number(row.sort_order) || 1,
+    translations: readTranslations(row.translations),
   };
 }
 
@@ -233,6 +250,7 @@ export function toHeroSlideRow(slide: HeroSlide): HeroSlideRow {
     button_text: slide.buttonText,
     link: slide.link,
     sort_order: Number(slide.order) || 1,
+    ...translationsColumn(slide.translations),
   };
 }
 
@@ -249,6 +267,7 @@ export function mapBlogPostRow(row: BlogPostRow): BlogPost {
     image: row.image,
     publishedAt: row.published_at,
     readTime: row.read_time,
+    translations: readTranslations(row.translations),
   };
 }
 
@@ -265,6 +284,7 @@ export function toBlogPostRow(post: BlogPost): BlogPostRow {
     image: post.image,
     published_at: post.publishedAt,
     read_time: post.readTime,
+    ...translationsColumn(post.translations),
   };
 }
 
@@ -298,6 +318,7 @@ export function mapGalleryRow(row: GalleryItemRow): GalleryItem {
     image: row.image,
     images: Array.isArray(row.images) ? row.images : undefined,
     description: row.description ?? undefined,
+    translations: readTranslations(row.translations),
   };
 }
 
@@ -309,6 +330,7 @@ export function toGalleryRow(item: GalleryItem): GalleryItemRow {
     image: item.image,
     images: item.images ?? [],
     description: item.description ?? null,
+    ...translationsColumn(item.translations),
   };
 }
 
@@ -331,6 +353,11 @@ export function mapAboutRow(row: AboutContentRow): AboutContent {
       row.materials_block && typeof row.materials_block === "object"
         ? row.materials_block
         : undefined,
+    customQuiz:
+      row.custom_quiz && typeof row.custom_quiz === "object"
+        ? row.custom_quiz
+        : undefined,
+    translations: readTranslations(row.translations),
   };
 }
 
@@ -351,6 +378,10 @@ export function toAboutRow(about: AboutContent): AboutContentRow {
     materials: about.materials ?? [],
     showrooms: about.showrooms ?? null,
     materials_block: about.materialsBlock ?? null,
+    // Колонку отправляем только когда квиз настроен: иначе сохранение других
+    // вкладок не упадёт, пока миграция не выполнена
+    ...(about.customQuiz ? { custom_quiz: about.customQuiz } : {}),
+    ...translationsColumn(about.translations),
   };
 }
 

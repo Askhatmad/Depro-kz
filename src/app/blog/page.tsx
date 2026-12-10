@@ -4,12 +4,12 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
-import { useBlogPosts } from "@/lib/useStoreData";
+import { useSiteBlogPosts } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 export default function BlogPage() {
   const { locale, t } = useLanguage();
-  const [posts] = useBlogPosts();
+  const [posts] = useSiteBlogPosts();
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-8 md:py-16">

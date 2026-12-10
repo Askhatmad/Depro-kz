@@ -17,7 +17,7 @@ import {
   Product,
   SofaType,
 } from "@/lib/types";
-import { useCategories, useProducts } from "@/lib/useStoreData";
+import { useCategories, useProducts, useSiteProducts } from "@/lib/useStoreData";
 import {
   getBedSizeTypes,
   getBedStyle,
@@ -236,7 +236,14 @@ function labelFor(def: { labelRu: string; labelKz: string }, locale: Locale) {
 
 export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
   const { locale, t } = useLanguage();
+  // Фильтры ищут русские слова в описании и характеристиках, поэтому фильтруем
+  // исходные (русские) данные, а на экран выводим версию на языке сайта
   const [products] = useProducts();
+  const [siteProducts] = useSiteProducts();
+  const siteById = useMemo(
+    () => new Map(siteProducts.map((p) => [p.id, p])),
+    [siteProducts]
+  );
 
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("default");
@@ -321,7 +328,7 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     setSelectedTechs([]);
   };
 
-  const filteredProducts = useMemo(() => {
+  const filteredRaw = useMemo(() => {
     const q = search.trim().toLowerCase();
     const min = minPrice.trim() ? Number(minPrice) : null;
     const max = maxPrice.trim() ? Number(maxPrice) : null;
@@ -377,9 +384,12 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
 
       if (!q) return true;
       const kzName = translateProductName(p.name, "kz").toLowerCase();
+      const local = siteById.get(p.id);
       return (
         p.name.toLowerCase().includes(q) ||
         kzName.includes(q) ||
+        Boolean(local && local !== p && local.name.toLowerCase().includes(q)) ||
+        Boolean(local && local !== p && local.description.toLowerCase().includes(q)) ||
         p.description.toLowerCase().includes(q) ||
         p.specs.some(
           (s) =>
@@ -415,7 +425,13 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     selectedTechs,
     search,
     sortBy,
+    siteById,
   ]);
+
+  const filteredProducts = useMemo(
+    () => filteredRaw.map((p) => siteById.get(p.id) ?? p),
+    [filteredRaw, siteById]
+  );
 
   const bestsellers = useMemo(
     () => filteredProducts.filter((p) => p.isBestseller),

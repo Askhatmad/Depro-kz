@@ -12,12 +12,12 @@ import {
 import { FadeInSection } from "@/components/ui/FadeInSection";
 import { useLanguage } from "@/lib/i18n";
 
-import { useAbout } from "@/lib/useStoreData";
+import { useSiteAbout } from "@/lib/useStoreData";
 import { getShowroomMapUrl, getShowrooms } from "@/lib/utils";
 
 export default function ContactsPage() {
   const { t } = useLanguage();
-  const [about] = useAbout();
+  const [about] = useSiteAbout();
   const showrooms = getShowrooms(about);
 
   return (

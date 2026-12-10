@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { TranslationPanel } from "@/components/admin/TranslationPanel";
+import { productFields, pruneTranslations } from "@/lib/translations";
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   BedSizeType,
@@ -10,6 +12,7 @@ import {
   Product,
   ProductSize,
   ProductSpec,
+  Translations,
   SofaType,
 } from "@/lib/types";
 import { IMAGE_HINTS } from "@/components/admin/ImageInputField";
@@ -56,7 +59,6 @@ export function ProductEditorModal({
   const [isBestseller, setIsBestseller] = useState(
     initial?.isBestseller ?? false
   );
-  const [kaspiLink, setKaspiLink] = useState(initial?.kaspiLink ?? "");
   const [sizes, setSizes] = useState<ProductSize[]>(initial?.sizes ?? []);
   const [specs, setSpecs] = useState<ProductSpec[]>(
     initial?.specs ?? [{ key: "", value: "" }]
@@ -67,6 +69,20 @@ export function ProductEditorModal({
   const [uploadError, setUploadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [translations, setTranslations] = useState<Translations | undefined>(
+    initial?.translations
+  );
+
+  // Поля для перевода считаем по «чистым» данным — так же, как они сохранятся
+  const cleanSpecs = specs
+    .filter((s) => s.key.trim() && s.value.trim())
+    .map((s) => ({ key: s.key.trim(), value: s.value.trim() }));
+  const translationFields = productFields({
+    ...(initial ?? ({} as Product)),
+    name: name.trim(),
+    description: description.trim(),
+    specs: cleanSpecs,
+  });
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -131,10 +147,6 @@ export function ProductEditorModal({
             : undefined,
       }));
 
-    const cleanSpecs = specs
-      .filter((s) => s.key.trim() && s.value.trim())
-      .map((s) => ({ key: s.key.trim(), value: s.value.trim() }));
-
     setSaving(true);
     setSaveError("");
     try {
@@ -158,9 +170,9 @@ export function ProductEditorModal({
       images,
       inStock,
       isBestseller,
-      kaspiLink: kaspiLink.trim() || undefined,
       isDemo: initial?.isDemo,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
+      translations: pruneTranslations(translations, translationFields),
       });
     } catch (err) {
       setSaveError(
@@ -258,19 +270,6 @@ export function ProductEditorModal({
                 <option value={category}>{category} (категория удалена)</option>
               )}
             </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-ink-secondary">
-              Ссылка на Kaspi.kz (необязательно)
-            </label>
-            <input
-              type="url"
-              value={kaspiLink}
-              onChange={(e) => setKaspiLink(e.target.value)}
-              placeholder="https://kaspi.kz/shop/..."
-              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
-            />
           </div>
 
           {category === "mattresses" && (
@@ -655,6 +654,13 @@ export function ProductEditorModal({
             </div>
           )}
         </div>
+
+        <TranslationPanel
+          fields={translationFields}
+          value={translations}
+          onChange={setTranslations}
+          context="карточка товара в каталоге мебели и матрасов"
+        />
 
         {saveError && (
           <p

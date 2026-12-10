@@ -4,11 +4,11 @@ import Link from "next/link";
 import { MapPin, MessageCircle, Phone, Clock } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
-import { useAbout, useCategories } from "@/lib/useStoreData";
+import { useSiteAbout, useCategories } from "@/lib/useStoreData";
 import { formatShowroomAddress, getShowroomMapUrl, getShowrooms } from "@/lib/utils";
 
 export function Footer() {
-  const [about] = useAbout();
+  const [about] = useSiteAbout();
   const [categories] = useCategories();
   const { locale, t } = useLanguage();
 

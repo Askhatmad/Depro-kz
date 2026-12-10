@@ -360,9 +360,6 @@ export function formatDateRu(isoDate: string, locale: Locale = "ru"): string {
   });
 }
 
-export function buildKaspiUrl(productName: string): string {
-  return `https://kaspi.kz/shop/search/?text=${encodeURIComponent(`DEPRO ${productName}`)}`;
-}
 
 /** Compress and convert an uploaded image in the browser to WebP (maxWidth=1600, quality=0.8) */
 export function compressImageToWebP(

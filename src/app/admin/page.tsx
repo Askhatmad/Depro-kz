@@ -27,6 +27,7 @@ import {
   AdminContactsTab,
   AdminMaterialsTab,
 } from "@/components/admin/AdminContactsTabs";
+import { AdminQuizTab } from "@/components/admin/AdminQuizTab";
 import { ProductEditorModal } from "@/components/admin/ProductEditorModal";
 
 import {
@@ -52,6 +53,7 @@ type AdminTab =
   | "about"
   | "materials"
   | "contacts"
+  | "quiz"
   | "reviews"
   | "gallery"
   | "orders";
@@ -66,6 +68,7 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: "about", label: "О компании" },
   { id: "materials", label: "Анатомия комфорта" },
   { id: "contacts", label: "Контакты и шоурумы" },
+  { id: "quiz", label: "Квиз «На заказ»" },
   { id: "reviews", label: "Отзывы" },
   { id: "gallery", label: "Галерея" },
 ];
@@ -363,8 +366,7 @@ export default function AdminPage() {
                 Товары каталога ({products.length})
               </h1>
               <p className="text-sm text-ink-secondary">
-                Добавляйте новые модели, меняйте порядок фото, размеры и ссылки
-                на Kaspi.kz.
+                Добавляйте новые модели, меняйте порядок фото, размеры и цены.
               </p>
             </div>
             <button
@@ -485,6 +487,7 @@ export default function AdminPage() {
       {activeTab === "about" && <AdminAboutTab />}
       {activeTab === "materials" && <AdminMaterialsTab />}
       {activeTab === "contacts" && <AdminContactsTab />}
+      {activeTab === "quiz" && <AdminQuizTab />}
       {activeTab === "reviews" && <AdminReviewsTab />}
       {activeTab === "gallery" && <AdminGalleryTab />}
       {activeTab === "orders" && <AdminOrdersTab />}

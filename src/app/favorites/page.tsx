@@ -6,13 +6,13 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { useLanguage } from "@/lib/i18n";
 
 import { getFavorites } from "@/lib/store";
-import { useProducts, useStoreData } from "@/lib/useStoreData";
+import { useSiteProducts, useStoreData } from "@/lib/useStoreData";
 
 const EMPTY_FAVS: string[] = [];
 
 export default function FavoritesPage() {
   const { t } = useLanguage();
-  const [products] = useProducts();
+  const [products] = useSiteProducts();
   const [favorites] = useStoreData(getFavorites, EMPTY_FAVS);
 
   const favProducts = products.filter((p) => favorites.includes(p.id));

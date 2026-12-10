@@ -254,6 +254,14 @@ export async function fetchProducts(force = false): Promise<Product[]> {
   );
 }
 
+/** Понятная подсказка, если в базе нет колонки translations (миграция не выполнена) */
+function saveErrorMessage(prefix: string, message: string): string {
+  if (/translations/.test(message)) {
+    return "В базе нет колонки для казахских переводов. Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз.";
+  }
+  return `${prefix}: ${message}`;
+}
+
 export async function saveProduct(product: Product): Promise<Product[]> {
   const supabase = getSupabaseBrowserClient();
   const row = toProductRow(product);
@@ -263,7 +271,7 @@ export async function saveProduct(product: Product): Promise<Product[]> {
     .select("*")
     .single();
   if (error) {
-    throw new Error(`Не удалось сохранить товар: ${error.message}`);
+    throw new Error(saveErrorMessage("Не удалось сохранить товар", error.message));
   }
   const saved = mapProductRow(data as ProductRow);
   const prev = cache.products ?? [];
@@ -318,7 +326,7 @@ export async function saveSlide(slide: HeroSlide): Promise<HeroSlide[]> {
     .select("*")
     .single();
   if (error) {
-    throw new Error(`Не удалось сохранить слайд: ${error.message}`);
+    throw new Error(saveErrorMessage("Не удалось сохранить слайд", error.message));
   }
   const saved = mapHeroSlideRow(data as HeroSlideRow);
   const prev = cache.slides ?? [];
@@ -374,7 +382,7 @@ export async function saveBlogPost(post: BlogPost): Promise<BlogPost[]> {
     .select("*")
     .single();
   if (error) {
-    throw new Error(`Не удалось сохранить статью: ${error.message}`);
+    throw new Error(saveErrorMessage("Не удалось сохранить статью", error.message));
   }
   const saved = mapBlogPostRow(data as BlogPostRow);
   const prev = cache.posts ?? [];
@@ -433,12 +441,12 @@ export async function saveAbout(about: AboutContent): Promise<AboutContent> {
     .select("*")
     .single();
   if (error) {
-    if (/showrooms|materials_block/.test(error.message)) {
+    if (/showrooms|materials_block|custom_quiz/.test(error.message)) {
       throw new Error(
-        "В базе нет новых колонок для шоурумов и блока «Анатомия комфорта». Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз."
+        "В базе нет новых колонок (шоурумы, «Анатомия комфорта», квиз «На заказ»). Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз."
       );
     }
-    throw new Error(`Не удалось сохранить раздел «О компании»: ${error.message}`);
+    throw new Error(saveErrorMessage("Не удалось сохранить раздел «О компании»", error.message));
   }
   const saved = mapAboutRow(data as AboutContentRow);
   cache.about = saved;
@@ -531,7 +539,7 @@ export async function saveGalleryItem(item: GalleryItem): Promise<GalleryItem[]>
     .select("*")
     .single();
   if (error) {
-    throw new Error(`Не удалось сохранить работу галереи: ${error.message}`);
+    throw new Error(saveErrorMessage("Не удалось сохранить работу галереи", error.message));
   }
   const saved = mapGalleryRow(data as GalleryItemRow);
   const prev = cache.gallery ?? [];
@@ -757,6 +765,8 @@ export interface SubmitOrderInput {
   price: number;
   comment?: string;
   items?: OrderItem[];
+  /** Ответы квиза «Мебель на заказ»: вопрос и ответ по-русски */
+  answers?: { question: string; answer: string }[];
 }
 
 export async function submitOrder(input: SubmitOrderInput): Promise<string> {
@@ -790,4 +800,32 @@ export async function refreshOrders(): Promise<OrderRequest[]> {
 export function clearPrivateCache(): void {
   delete cache.orders;
   notifyStoreChanged("orders");
+}
+
+// --- Автоперевод (админка) ---
+/** Переводит тексты на казахский через /api/translate; ключи — пути полей */
+export async function translateToKz(
+  texts: Record<string, string>,
+  context: string
+): Promise<Record<string, string>> {
+  const { data } = await getSupabaseBrowserClient().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Сессия истекла — войдите в админ-панель заново.");
+  let res: Response;
+  try {
+    res = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ texts, context }),
+    });
+  } catch {
+    throw new Error("Нет связи с сервером. Проверьте интернет и повторите.");
+  }
+  const json = (await res.json().catch(() => null)) as
+    | { ok?: boolean; translations?: Record<string, string>; error?: string }
+    | null;
+  if (!res.ok || !json?.ok || !json.translations) {
+    throw new Error(json?.error || "Не удалось выполнить перевод.");
+  }
+  return json.translations;
 }

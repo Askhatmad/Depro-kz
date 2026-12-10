@@ -9,6 +9,11 @@ interface OrderItemPayload {
 
 type OrderKind = "order" | "custom";
 
+interface QuizAnswerPayload {
+  question: string;
+  answer: string;
+}
+
 interface OrderPayload {
   kind: OrderKind;
   customerName: string;
@@ -20,6 +25,7 @@ interface OrderPayload {
   price: number;
   comment: string;
   items: OrderItemPayload[];
+  answers: QuizAnswerPayload[];
 }
 
 function escapeHtml(value: string): string {
@@ -61,7 +67,19 @@ function parsePayload(body: unknown): OrderPayload | string {
     return "Укажите корректный номер телефона.";
   }
   if (!productId || !productName) return "Не указан товар.";
-  if (kind === "custom" && !str(b.comment, 2000)) {
+
+  const answers: QuizAnswerPayload[] =
+    kind === "custom" && Array.isArray(b.answers)
+      ? b.answers.slice(0, 30).flatMap((raw) => {
+          if (!raw || typeof raw !== "object") return [];
+          const r = raw as Record<string, unknown>;
+          const question = str(r.question, 300);
+          const answer = str(r.answer, 1000);
+          return question && answer ? [{ question, answer }] : [];
+        })
+      : [];
+
+  if (kind === "custom" && !str(b.comment, 4000) && answers.length === 0) {
     return "Опишите, какую мебель нужно изготовить.";
   }
 
@@ -91,8 +109,9 @@ function parsePayload(body: unknown): OrderPayload | string {
     productName,
     sizeLabel: str(b.sizeLabel, 100) || undefined,
     price: num(b.price),
-    comment: str(b.comment, 2000),
+    comment: str(b.comment, kind === "custom" ? 4000 : 2000),
     items,
+    answers,
   };
 }
 
@@ -104,7 +123,12 @@ function buildTelegramMessage(order: OrderPayload, id: string): string {
     "",
   ];
 
-  if (order.kind === "custom") {
+  if (order.kind === "custom" && order.answers.length > 0) {
+    lines.push("<b>Ответы на вопросы:</b>");
+    for (const qa of order.answers) {
+      lines.push(`▫️ <b>${escapeHtml(qa.question)}</b>`, `     ${escapeHtml(qa.answer)}`);
+    }
+  } else if (order.kind === "custom") {
     lines.push(`<b>Что изготовить:</b> ${escapeHtml(order.productName)}`);
     if (order.comment) {
       lines.push(`<b>Описание и размеры:</b> ${escapeHtml(order.comment)}`);
@@ -131,7 +155,9 @@ function buildTelegramMessage(order: OrderPayload, id: string): string {
   lines.push(`<b>Имя:</b> ${escapeHtml(order.customerName)}`);
   lines.push(`<b>Телефон:</b> ${escapeHtml(order.phone)}`);
   if (order.city) {
-    lines.push(`<b>Город доставки:</b> ${escapeHtml(order.city)}`);
+    lines.push(
+      `<b>${order.kind === "custom" ? "Город" : "Город доставки"}:</b> ${escapeHtml(order.city)}`
+    );
   }
   if (order.comment && order.kind !== "custom") {
     lines.push(`<b>Комментарий:</b> ${escapeHtml(order.comment)}`);

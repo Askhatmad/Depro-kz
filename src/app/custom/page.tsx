@@ -4,7 +4,7 @@ import { CustomFurnitureView } from "@/components/custom/CustomFurnitureView";
 export const metadata: Metadata = {
   title: "Мебель на заказ — DEPRO HOME",
   description:
-    "Кровати, матрасы, диваны и кресла по индивидуальным размерам. Собственное производство в Алматы, заводская гарантия, доставка по Казахстану.",
+    "Кухни, шкафы, гардеробные и кровати по индивидуальным размерам. Ответьте на несколько вопросов — рассчитаем стоимость бесплатно. Собственное производство в Алматы.",
 };
 
 export default function CustomFurniturePage() {

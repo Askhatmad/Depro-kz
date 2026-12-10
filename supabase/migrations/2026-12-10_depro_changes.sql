@@ -31,3 +31,14 @@ set showrooms = jsonb_build_array(
 )
 where (showrooms is null or jsonb_array_length(showrooms) = 0)
   and coalesce(address, '') <> '';
+
+-- 4. Квиз «Мебель на заказ»: вопросы и варианты ответов редактируются в админке
+alter table public.about_content
+  add column if not exists custom_quiz jsonb;
+
+-- 5. Казахские переводы контента из админки (товары, статьи, слайды, галерея, «О компании»)
+alter table public.products add column if not exists translations jsonb;
+alter table public.blog_posts add column if not exists translations jsonb;
+alter table public.hero_slides add column if not exists translations jsonb;
+alter table public.gallery_items add column if not exists translations jsonb;
+alter table public.about_content add column if not exists translations jsonb;

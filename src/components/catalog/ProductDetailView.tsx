@@ -7,12 +7,13 @@ import {
   Check,
   CheckCircle2,
   Heart,
+  MessageCircle,
+  Send,
   ShoppingBag,
 } from "lucide-react";
 import { OrderModal } from "@/components/catalog/OrderModal";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
-import { KaspiButton } from "@/components/ui/KaspiButton";
 import {
   translateProductName,
   translateSpecKey,
@@ -21,7 +22,12 @@ import {
 } from "@/lib/i18n";
 
 import { addToCart, getFavorites, toggleFavorite } from "@/lib/store";
-import { useProducts, useStoreData } from "@/lib/useStoreData";
+import {
+  useAbout,
+  useProducts,
+  useSiteProducts,
+  useStoreData,
+} from "@/lib/useStoreData";
 import {
   formatPrice,
   getCategoryName,
@@ -36,7 +42,10 @@ const EMPTY_FAVS: string[] = [];
 
 export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const { locale, t } = useLanguage();
-  const [products] = useProducts();
+  const [products] = useSiteProducts();
+  // Исходные (русские) данные — для заявки менеджеру
+  const [rawProducts] = useProducts();
+  const [about] = useAbout();
   const [favorites] = useStoreData(getFavorites, EMPTY_FAVS);
   const [selectedSizeIndex, setSelectedSizeIndex] = useState(0);
   const [orderOpen, setOrderOpen] = useState(false);
@@ -84,6 +93,17 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const activePrice = activeSize ? activeSize.price : product.price;
   const activeOldPrice = activeSize ? activeSize.oldPrice : product.oldPrice;
   const discount = getDiscountPercent(activePrice, activeOldPrice);
+
+  // Сообщение в WhatsApp — по-русски, чтобы менеджеру было удобно
+  const ruName = rawProducts.find((p) => p.id === product.id)?.name ?? product.name;
+  const whatsappText = [
+    `Здравствуйте! Хочу заказать: ${ruName}`,
+    activeSize ? `Размер: ${activeSize.label}` : "",
+    `Цена: ${formatPrice(activePrice)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const whatsappHref = `https://wa.me/${about.whatsapp}?text=${encodeURIComponent(whatsappText)}`;
 
   const handleAddToCart = () => {
     addToCart(product.id, activeSize?.label, 1);
@@ -204,12 +224,8 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             </div>
           )}
 
-          {/* Кнопки: Kaspi, Корзина, Избранное, Быстрый заказ */}
+          {/* Кнопки: Корзина, Избранное, Заявка (Telegram), WhatsApp */}
           <div className="space-y-3 pt-1">
-            {product.kaspiLink && (
-              <KaspiButton href={product.kaspiLink} className="w-full" />
-            )}
-
             <div className="flex gap-2.5">
               <button
                 type="button"
@@ -258,25 +274,36 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
                 onClick={() => setOrderOpen(true)}
                 className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-ink bg-transparent px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
               >
-                <span>
-                  {product.kaspiLink
-                    ? t(
-                        "Быстрый заказ (скидка за наличные)",
-                        "Жылдам тапсырыс (қолма-қол жеңілдік)"
-                      )
-                    : t("Оформить заявку в 1 клик", "1 рет басумен тапсырыс беру")}
-                </span>
+                <Send className="h-4 w-4" />
+                <span>{t("Оставить заявку", "Өтінім қалдыру")}</span>
               </button>
 
-              {addedToCart && (
-                <Link
-                  href="/cart"
-                  className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-surface px-5 text-sm font-semibold text-ink hover:border-ink"
-                >
-                  {t("Перейти в корзину →", "Себетке өту →")}
-                </Link>
-              )}
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-ink"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>{t("Заказать в WhatsApp", "WhatsApp арқылы тапсырыс")}</span>
+              </a>
             </div>
+
+            {addedToCart && (
+              <Link
+                href="/cart"
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-border bg-surface px-5 text-sm font-semibold text-ink hover:border-ink"
+              >
+                {t("Перейти в корзину →", "Себетке өту →")}
+              </Link>
+            )}
+
+            <p className="text-xs leading-relaxed text-ink-secondary">
+              {t(
+                "Оплата на сайте не производится: после заявки менеджер свяжется с вами, уточнит детали, доставку и способ оплаты.",
+                "Сайтта төлем жасалмайды: өтінімнен кейін менеджер сізбен байланысып, мәліметтерді, жеткізуді және төлем тәсілін нақтылайды."
+              )}
+            </p>
           </div>
 
           {/* Описание */}
@@ -390,6 +417,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
         onClose={() => setOrderOpen(false)}
         productId={product.id}
         productName={displayName}
+        orderName={ruName}
         sizeLabel={activeSize?.label}
         price={activePrice}
       />

@@ -21,14 +21,18 @@ import {
   updateCartQuantity,
 } from "@/lib/store";
 import { CartItem } from "@/lib/types";
-import { useAbout, useProducts, useStoreData } from "@/lib/useStoreData";
+import { useAbout, useProducts, useSiteProducts, useStoreData } from "@/lib/useStoreData";
 import { formatPrice } from "@/lib/utils";
 
 const EMPTY_CART: CartItem[] = [];
 
 export default function CartPage() {
   const { t } = useLanguage();
+  // Заявка и WhatsApp — по-русски для менеджера, на экране — на языке сайта
   const [products] = useProducts();
+  const [siteProducts] = useSiteProducts();
+  const displayNameOf = (id: string, fallback: string) =>
+    siteProducts.find((p) => p.id === id)?.name ?? fallback;
   const [cart] = useStoreData(getCart, EMPTY_CART);
   const [about] = useAbout();
 
@@ -194,7 +198,7 @@ export default function CartPage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.product.images[0] || "/brand/logo-black.png"}
-                      alt={item.product.name}
+                      alt={displayNameOf(item.product.id, item.product.name)}
                       className="h-full w-full object-contain"
                     />
                   </Link>
@@ -203,7 +207,7 @@ export default function CartPage() {
                       href={`/product/${item.product.slug}`}
                       className="block truncate text-sm font-semibold text-ink hover:text-accent sm:text-base"
                     >
-                      {item.product.name}
+                      {displayNameOf(item.product.id, item.product.name)}
                     </Link>
                     {item.sizeLabel && (
                       <p className="text-xs text-ink-secondary">

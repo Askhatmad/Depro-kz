@@ -57,6 +57,14 @@ import {
   getGalleryImages,
   slugify,
 } from "@/lib/utils";
+import { TranslationPanel } from "@/components/admin/TranslationPanel";
+import {
+  aboutFields,
+  galleryFields,
+  postFields,
+  pruneTranslations,
+  slideFields,
+} from "@/lib/translations";
 
 /* ==================== SLIDES TAB ==================== */
 export function AdminSlidesTab() {
@@ -79,7 +87,14 @@ export function AdminSlidesTab() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    void run(() => saveSlide(editing), () => setEditing(null));
+    void run(
+      () =>
+        saveSlide({
+          ...editing,
+          translations: pruneTranslations(editing.translations, slideFields(editing)),
+        }),
+      () => setEditing(null)
+    );
   };
 
   return (
@@ -163,6 +178,12 @@ export function AdminSlidesTab() {
               setEditing({ ...editing, subtitle: e.target.value })
             }
             className="w-full rounded-xl border border-border bg-background p-3 text-sm text-ink"
+          />
+          <TranslationPanel
+            fields={slideFields(editing)}
+            value={editing.translations}
+            onChange={(translations) => setEditing({ ...editing, translations })}
+            context="баннер-слайдер на главной странице"
           />
           <div className="flex gap-2">
             <button
@@ -368,12 +389,16 @@ export function AdminBlogTab() {
     });
   };
 
+  const cleanBlocks = blocks.filter((b) =>
+    b.type === "image" ? b.url.trim().length > 0 : b.text.trim().length > 0
+  );
+  const blogTranslationFields = editing
+    ? postFields({ ...editing, blocks: cleanBlocks })
+    : [];
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    const cleanBlocks = blocks.filter((b) =>
-      b.type === "image" ? b.url.trim().length > 0 : b.text.trim().length > 0
-    );
     const derivedContent = blogBlocksToContent(cleanBlocks);
     const cleanSlug = editing.slug.trim() || slugify(editing.title);
 
@@ -387,6 +412,7 @@ export function AdminBlogTab() {
           metaTitle:
             editing.metaTitle.trim() || `${editing.title} — DEPRO HOME`,
           metaDescription: editing.metaDescription.trim() || editing.excerpt,
+          translations: pruneTranslations(editing.translations, blogTranslationFields),
         }),
       () => {
         setEditing(null);
@@ -701,6 +727,13 @@ export function AdminBlogTab() {
             </div>
           </div>
 
+          <TranslationPanel
+            fields={blogTranslationFields}
+            value={editing.translations}
+            onChange={(translations) => setEditing({ ...editing, translations })}
+            context="статья-совет в блоге магазина мебели и матрасов"
+          />
+
           <div className="flex gap-2">
             <button
               type="submit"
@@ -807,7 +840,14 @@ function AdminAboutForm({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    void run(() => saveAbout(form), onSaved);
+    void run(
+      () =>
+        saveAbout({
+          ...form,
+          translations: pruneTranslations(form.translations, aboutFields(form)),
+        }),
+      onSaved
+    );
   };
 
   return (
@@ -1007,6 +1047,12 @@ function AdminAboutForm({
         </div>
       </div>
 
+      <TranslationPanel
+        fields={aboutFields(form, "about")}
+        value={form.translations}
+        onChange={(translations) => setForm({ ...form, translations })}
+        context="страница «О компании» сайта мебельной фабрики"
+      />
     </form>
   );
 }
@@ -1238,6 +1284,7 @@ export function AdminGalleryTab() {
           ...editing,
           image: cleanPhotos[0] ?? "",
           images: cleanPhotos,
+          translations: pruneTranslations(editing.translations, galleryFields(editing)),
         }),
       () => {
         setEditing(null);
@@ -1400,6 +1447,12 @@ export function AdminGalleryTab() {
               setEditing({ ...editing, description: e.target.value })
             }
             className="w-full rounded-xl border border-border bg-background p-3 text-sm"
+          />
+          <TranslationPanel
+            fields={galleryFields(editing)}
+            value={editing.translations}
+            onChange={(translations) => setEditing({ ...editing, translations })}
+            context="работа в галерее выполненных проектов мебели"
           />
           <div className="flex gap-2">
             <button

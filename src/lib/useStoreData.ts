@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLanguage } from "./i18n";
+import {
+  localizeAbout,
+  localizeGalleryItem,
+  localizePost,
+  localizeProduct,
+  localizeSlide,
+} from "./translations";
 import {
   SEED_ABOUT,
   SEED_BLOG_POSTS,
@@ -28,6 +36,7 @@ import {
   CategoryMeta,
   GalleryItem,
   HeroSlide,
+  Locale,
   OrderRequest,
   Product,
   Review,
@@ -134,3 +143,30 @@ export const useGallery = () =>
   useSupabaseData<GalleryItem[]>("gallery", fetchGallery, SEED_GALLERY);
 export const useOrders = () =>
   useSupabaseData<OrderRequest[]>("orders", fetchOrders, EMPTY_ORDERS);
+
+/* ---------- Данные для витрины с учётом языка ----------
+ * Подставляют казахский перевод из админки, если выбран KZ.
+ * В админке используйте обычные хуки выше — там нужен исходный русский текст. */
+function useLocalized<T>(
+  [data, loaded, error]: [T, boolean, string | null],
+  localize: (value: T, locale: Locale) => T
+): [T, boolean, string | null] {
+  const { locale } = useLanguage();
+  const localized = useMemo(() => localize(data, locale), [data, locale, localize]);
+  return [localized, loaded, error];
+}
+
+const mapProducts = (list: Product[], locale: Locale) =>
+  locale === "kz" ? list.map((p) => localizeProduct(p, locale)) : list;
+const mapSlides = (list: HeroSlide[], locale: Locale) =>
+  locale === "kz" ? list.map((s) => localizeSlide(s, locale)) : list;
+const mapPosts = (list: BlogPost[], locale: Locale) =>
+  locale === "kz" ? list.map((p) => localizePost(p, locale)) : list;
+const mapGallery = (list: GalleryItem[], locale: Locale) =>
+  locale === "kz" ? list.map((g) => localizeGalleryItem(g, locale)) : list;
+
+export const useSiteProducts = () => useLocalized(useProducts(), mapProducts);
+export const useSiteSlides = () => useLocalized(useSlides(), mapSlides);
+export const useSiteBlogPosts = () => useLocalized(useBlogPosts(), mapPosts);
+export const useSiteGallery = () => useLocalized(useGallery(), mapGallery);
+export const useSiteAbout = () => useLocalized(useAbout(), localizeAbout);

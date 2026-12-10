@@ -6,12 +6,12 @@ import { useLanguage } from "@/lib/i18n";
 import { SEED_ABOUT } from "@/lib/seed";
 
 import { AboutSection } from "@/lib/types";
-import { useAbout } from "@/lib/useStoreData";
+import { useSiteAbout } from "@/lib/useStoreData";
 import { DEFAULT_MATERIALS_BLOCK } from "@/lib/utils";
 
 export default function AboutPage() {
   const { t } = useLanguage();
-  const [about] = useAbout();
+  const [about] = useSiteAbout();
   const block = about.materialsBlock;
 
   const sections: AboutSection[] =

@@ -10,7 +10,6 @@ import {
   ProductSize,
   Review,
 } from "./types";
-import { buildKaspiUrl } from "./utils";
 
 function makeMattressSizes(
   p90: number,
@@ -104,7 +103,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("comfort-start"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("Comfort START"),
     createdAt: "2026-01-10T10:00:00Z",
   },
   {
@@ -131,7 +129,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("comfort-balance"),
     inStock: true,
     isBestseller: true,
-    kaspiLink: buildKaspiUrl("Comfort BALANCE"),
     createdAt: "2026-01-11T10:00:00Z",
   },
   {
@@ -157,7 +154,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("comfort-optimal"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("Comfort OPTIMAL"),
     createdAt: "2026-01-12T10:00:00Z",
   },
   {
@@ -182,7 +178,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("comfort-hard"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("Comfort HARD"),
     createdAt: "2026-01-13T10:00:00Z",
   },
   {
@@ -207,7 +202,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("comfort-orto-flex"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("Comfort ORTO FLEX"),
     createdAt: "2026-01-14T10:00:00Z",
   },
   {
@@ -233,7 +227,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("elite-clima-dual"),
     inStock: true,
     isBestseller: true,
-    kaspiLink: buildKaspiUrl("ELITE CLIMA DUAL"),
     createdAt: "2026-01-15T10:00:00Z",
   },
   {
@@ -258,7 +251,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("elite-strong"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("ELITE STRONG"),
     createdAt: "2026-01-16T10:00:00Z",
   },
   {
@@ -283,7 +275,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("elite-memory-grand"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("ELITE MEMORY GRAND"),
     createdAt: "2026-01-17T10:00:00Z",
   },
   {
@@ -308,7 +299,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("elite-dream"),
     inStock: true,
     isBestseller: true,
-    kaspiLink: buildKaspiUrl("ELITE DREAM"),
     createdAt: "2026-01-18T10:00:00Z",
   },
   {
@@ -333,7 +323,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("elite-relax"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("ELITE RELAX"),
     createdAt: "2026-01-19T10:00:00Z",
   },
   {
@@ -358,7 +347,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("luxe-monolit"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("LUXE MONOLIT"),
     createdAt: "2026-01-20T10:00:00Z",
   },
   {
@@ -383,7 +371,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("luxe-favorite"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("LUXE FAVORITE"),
     createdAt: "2026-01-21T10:00:00Z",
   },
   {
@@ -408,7 +395,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("luxe-diamond"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("LUXE DIAMOND"),
     createdAt: "2026-01-22T10:00:00Z",
   },
   {
@@ -433,7 +419,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("luxe-prime"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("LUXE PRIME"),
     createdAt: "2026-01-23T10:00:00Z",
   },
   {
@@ -459,7 +444,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("luxe-grand"),
     inStock: true,
     isBestseller: true,
-    kaspiLink: buildKaspiUrl("LUXE GRAND"),
     createdAt: "2026-01-24T10:00:00Z",
   },
   {
@@ -484,7 +468,6 @@ const MATTRESS_PRODUCTS: Product[] = [
     images: mattressImages("luxe-harmony"),
     inStock: true,
     isBestseller: false,
-    kaspiLink: buildKaspiUrl("LUXE HARMONY"),
     createdAt: "2026-01-25T10:00:00Z",
   },
 ];
@@ -776,7 +759,6 @@ const BED_PRODUCTS: Product[] = BED_DEFS.map((b, i) => {
     images: bedImages(b.slug),
     inStock: true,
     isBestseller: Boolean(b.isBestseller),
-    kaspiLink: buildKaspiUrl(b.name),
     createdAt: `2026-02-${String(i + 1).padStart(2, "0")}T10:00:00Z`,
   };
 });
@@ -1207,7 +1189,7 @@ export const SEED_REVIEWS: Review[] = [
     author: "Данияр Бектуров",
     city: "Шымкент",
     rating: 5,
-    text: "Взяли двусторонний матрас Elite Clima Dual через Kaspi. Удобно, что одна сторона с мягким латексом, вторая более упругая на кокосе. Никакого запаха клея при распаковке не было.",
+    text: "Взяли двусторонний матрас Elite Clima Dual в шоуруме. Удобно, что одна сторона с мягким латексом, вторая более упругая на кокосе. Никакого запаха клея при распаковке не было.",
     date: "2026-02-05",
   },
   {

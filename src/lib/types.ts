@@ -29,6 +29,13 @@ export interface CategoryMeta {
   image: string;
 }
 
+/** Казахский перевод полей из админки; ключ — путь к полю (см. lib/translations.ts) */
+export interface Translations {
+  kz?: Record<string, string>;
+  /** Русский текст, с которого сделан перевод: если он изменился — перевод устарел */
+  kzSource?: Record<string, string>;
+}
+
 export interface ProductSize {
   label: string;
   price: number;
@@ -57,9 +64,9 @@ export interface Product {
   images: string[];
   inStock: boolean;
   isBestseller: boolean;
-  kaspiLink?: string;
   isDemo?: boolean;
   createdAt: string;
+  translations?: Translations;
 }
 
 export interface CartItem {
@@ -77,6 +84,7 @@ export interface HeroSlide {
   buttonText: string;
   link: string;
   order: number;
+  translations?: Translations;
 }
 
 export interface BlogHeadingBlock {
@@ -112,6 +120,7 @@ export interface BlogPost {
   image: string;
   publishedAt: string;
   readTime: string;
+  translations?: Translations;
 }
 
 export interface Review {
@@ -130,6 +139,7 @@ export interface GalleryItem {
   image: string;
   images?: string[];
   description?: string;
+  translations?: Translations;
 }
 
 export interface MaterialTech {
@@ -167,6 +177,50 @@ export interface MaterialsBlock {
   description: string;
 }
 
+/* ---------- Квиз «Мебель на заказ» ---------- */
+export type QuizQuestionType = "single" | "multi" | "range" | "text";
+
+export interface QuizOption {
+  id: string;
+  label: string;
+  labelKz?: string;
+}
+
+export interface QuizRange {
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+  unit: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  type: QuizQuestionType;
+  title: string;
+  titleKz?: string;
+  hint?: string;
+  hintKz?: string;
+  required: boolean;
+  /** Варианты для single / multi */
+  options: QuizOption[];
+  /** Настройки ползунка для range */
+  range?: QuizRange;
+  /** Доп. вариант вроде «Не знаю, нужен замер»; пусто — варианта нет */
+  unknownLabel?: string;
+  unknownLabelKz?: string;
+  /** Показывать вопрос, только если в другом вопросе выбран вариант */
+  showIf?: { questionId: string; optionId: string };
+}
+
+export interface CustomQuiz {
+  title: string;
+  titleKz?: string;
+  subtitle: string;
+  subtitleKz?: string;
+  questions: QuizQuestion[];
+}
+
 export interface AboutContent {
   heroTitle: string;
   heroSubtitle: string;
@@ -182,6 +236,8 @@ export interface AboutContent {
   materials: MaterialTech[];
   showrooms?: Showroom[];
   materialsBlock?: MaterialsBlock;
+  customQuiz?: CustomQuiz;
+  translations?: Translations;
 }
 
 export type OrderKind = "order" | "custom";

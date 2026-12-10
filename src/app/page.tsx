@@ -15,7 +15,7 @@ import { HeroSlider } from "@/components/home/HeroSlider";
 import { FadeInSection } from "@/components/ui/FadeInSection";
 import { useLanguage } from "@/lib/i18n";
 
-import { useBlogPosts, useProducts, useReviews, useSlides } from "@/lib/useStoreData";
+import { useSiteBlogPosts, useSiteProducts, useReviews, useSiteSlides } from "@/lib/useStoreData";
 import { formatDateRu } from "@/lib/utils";
 
 const ADVANTAGES = [
@@ -59,9 +59,9 @@ const ADVANTAGES = [
 
 export default function HomePage() {
   const { locale, t } = useLanguage();
-  const [slides] = useSlides();
-  const [products] = useProducts();
-  const [posts] = useBlogPosts();
+  const [slides] = useSiteSlides();
+  const [products] = useSiteProducts();
+  const [posts] = useSiteBlogPosts();
   const [reviews] = useReviews();
 
   const bestsellers = products.filter((p) => p.isBestseller);
@@ -168,8 +168,8 @@ export default function HomePage() {
               </h2>
               <p className="text-sm leading-relaxed text-white/75 md:text-base">
                 {t(
-                  "Кровати, матрасы, диваны и кресла нестандартных размеров и в любой ткани. Опишите задачу — рассчитаем стоимость и сроки бесплатно.",
-                  "Стандарттан тыс өлшемдегі кереуеттер, матрастар, дивандар мен креслолар, кез келген матамен. Тапсырманы сипаттаңыз — құны мен мерзімін тегін есептейміз."
+                  "Кухни, шкафы, гардеробные, кровати и другая мебель по вашим размерам. Ответьте на несколько вопросов — рассчитаем стоимость и сроки бесплатно.",
+                  "Ас үйлер, шкафтар, киім бөлмелері, кереуеттер және сіздің өлшемдеріңіз бойынша басқа жиһаз. Бірнеше сұраққа жауап беріңіз — құны мен мерзімін тегін есептейміз."
                 )}
               </p>
             </div>

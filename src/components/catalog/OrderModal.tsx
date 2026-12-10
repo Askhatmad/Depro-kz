@@ -11,6 +11,8 @@ interface OrderModalProps {
   onClose: () => void;
   productId: string;
   productName: string;
+  /** Название для заявки менеджеру (по-русски); по умолчанию productName */
+  orderName?: string;
   sizeLabel?: string;
   price: number;
 }
@@ -20,6 +22,7 @@ export function OrderModal({
   onClose,
   productId,
   productName,
+  orderName,
   sizeLabel,
   price,
 }: OrderModalProps) {
@@ -43,7 +46,7 @@ export function OrderModal({
     try {
       await submitOrder({
         productId,
-        productName,
+        productName: orderName ?? productName,
         sizeLabel,
         price,
         customerName: customerName.trim(),
