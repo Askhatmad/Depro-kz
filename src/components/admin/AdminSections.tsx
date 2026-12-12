@@ -44,9 +44,11 @@ import {
   GalleryItem,
   HeroSlide,
   OrderKind,
+  OrderStatus,
   OrderRequest,
   Review,
 } from "@/lib/types";
+import { ORDER_STATUSES } from "@/lib/orderStatus";
 import { useAbout, useBlogPosts, useGallery, useOrders, useProducts, useReviews, useSlides } from "@/lib/useStoreData";
 import {
   blogBlocksToContent,
@@ -425,7 +427,7 @@ export function AdminBlogTab() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-ink">Статьи и советы</h2>
+          <h2 className="text-xl font-semibold text-ink">Статьи блога</h2>
           <p className="text-sm text-ink-secondary">
             Блочный редактор: добавляйте абзацы, подзаголовки и фотографии в
             любое место статьи.
@@ -1550,20 +1552,18 @@ export function AdminOrdersTab() {
   const [orders, , loadError] = useOrders();
   const { busy, error, run } = useAdminMutation();
   const [kindFilter, setKindFilter] = useState<"all" | OrderKind>("all");
-  const visibleOrders =
+  const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
+  const byKind =
     kindFilter === "all" ? orders : orders.filter((o) => o.kind === kindFilter);
+  const visibleOrders =
+    statusFilter === "all" ? byKind : byKind.filter((o) => o.status === statusFilter);
   const kindCount = (k: OrderKind) => orders.filter((o) => o.kind === k).length;
+  const statusCount = (st: OrderStatus) => byKind.filter((o) => o.status === st).length;
 
   useEffect(() => {
     // Заявки приходят с витрины в любой момент — всегда подтягиваем свежий список
     void refreshOrders().catch(() => undefined);
   }, []);
-
-  const statusLabels: Record<OrderRequest["status"], string> = {
-    new: "Новая",
-    in_progress: "В работе",
-    completed: "Выполнена",
-  };
 
   return (
     <div className="space-y-6">
@@ -1611,9 +1611,40 @@ export function AdminOrdersTab() {
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          Статус:
+        </span>
+        <button
+          type="button"
+          onClick={() => setStatusFilter("all")}
+          className={`h-8 rounded-full px-3.5 text-xs font-medium transition-colors ${
+            statusFilter === "all"
+              ? "bg-primary text-white"
+              : "border border-border bg-surface text-ink hover:border-ink"
+          }`}
+        >
+          Все ({byKind.length})
+        </button>
+        {ORDER_STATUSES.map((st) => (
+          <button
+            key={st.id}
+            type="button"
+            onClick={() => setStatusFilter((prev) => (prev === st.id ? "all" : st.id))}
+            className={`h-8 rounded-full border px-3.5 text-xs font-medium transition-colors ${
+              statusFilter === st.id
+                ? "border-primary bg-primary text-white"
+                : `${st.badge} hover:border-ink`
+            }`}
+          >
+            {st.label} ({statusCount(st.id)})
+          </button>
+        ))}
+      </div>
+
       {visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-ink-secondary">
-          Заявок пока нет.
+          {orders.length === 0 ? "Заявок пока нет." : "Нет заявок с выбранными фильтрами."}
         </div>
       ) : (
         <div className="space-y-3">
@@ -1688,13 +1719,14 @@ export function AdminOrdersTab() {
                     const status = e.target.value as OrderRequest["status"];
                     void run(() => updateOrderStatus(o.id, status));
                   }}
-                  className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-medium text-ink"
+                  className={`h-10 rounded-xl border px-3 text-xs font-semibold ${
+                    ORDER_STATUSES.find((st) => st.id === o.status)?.badge ?? ""
+                  }`}
+                  aria-label="Статус заявки"
                 >
-                  {(
-                    Object.keys(statusLabels) as OrderRequest["status"][]
-                  ).map((st) => (
-                    <option key={st} value={st}>
-                      {statusLabels[st]}
+                  {ORDER_STATUSES.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.label}
                     </option>
                   ))}
                 </select>

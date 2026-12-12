@@ -3,6 +3,7 @@ import { Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LanguageProvider } from "@/lib/i18n";
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -12,9 +13,22 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "DEPRO HOME — Ортопедические матрасы и кровати в Алматы и Казахстане",
-  description:
-    "Собственное производство ортопедических матрасов и интерьерных кроватей DEPRO в Алматы. Заявка онлайн, в Telegram или WhatsApp, доставка по всему Казахстану.",
+  metadataBase: new URL(SITE_URL),
+  title: "DEPRO HOME — матрасы, кровати и мебель на заказ в Алматы и Казахстане",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "ru_RU",
+    images: [{ url: DEFAULT_OG_IMAGE, alt: SITE_NAME }],
+  },
+  twitter: { card: "summary_large_image" },
+  // Подтверждение прав в Google Search Console и Яндекс Вебмастере (коды — в .env)
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION || undefined,
+  },
 };
 
 export default function RootLayout({

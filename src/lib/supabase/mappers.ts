@@ -7,6 +7,7 @@ import {
   BlogPost,
   CategoryId,
   CategoryMeta,
+  CategoryTypeGroup,
   GalleryItem,
   HeroSlide,
   MaterialTech,
@@ -25,6 +26,7 @@ import {
   Showroom,
   SofaType,
 } from "@/lib/types";
+import { isOrderStatus } from "@/lib/orderStatus";
 import { readTranslations, translationsColumn } from "@/lib/translations";
 
 export interface CategoryRow {
@@ -37,6 +39,8 @@ export interface CategoryRow {
   description_kz: string;
   image: string;
   sort_order?: number;
+  /** Колонка из миграции 2026-12-10 (раздел 7) */
+  type_groups?: CategoryTypeGroup[] | null;
 }
 
 export interface ProductRow {
@@ -62,6 +66,10 @@ export interface ProductRow {
   created_at: string;
   /** Колонка из миграции 2026-12-10 (раздел 5) */
   translations?: Translations | null;
+  /** Колонка из миграции 2026-12-10 (раздел 7) */
+  attributes?: Record<string, string[]> | null;
+  /** Колонка из миграции 2026-12-10 (раздел 9) */
+  promo_tag?: string | null;
 }
 
 export interface HeroSlideRow {
@@ -164,10 +172,19 @@ export function mapCategoryRow(row: CategoryRow): CategoryMeta {
     description: row.description,
     descriptionKz: row.description_kz,
     image: row.image,
+    typeGroups: Array.isArray(row.type_groups) ? row.type_groups : undefined,
   };
 }
 
-export function toCategoryRow(cat: CategoryMeta, sortOrder: number): CategoryRow {
+/**
+ * withTypeGroups — отправлять ли колонку type_groups. Её шлём для всех строк сразу
+ * и только если типы где-то настроены: до миграции сохранение категорий не падает.
+ */
+export function toCategoryRow(
+  cat: CategoryMeta,
+  sortOrder: number,
+  withTypeGroups = false
+): CategoryRow {
   return {
     id: cat.id,
     name: cat.name,
@@ -178,6 +195,7 @@ export function toCategoryRow(cat: CategoryMeta, sortOrder: number): CategoryRow
     description_kz: cat.descriptionKz,
     image: cat.image,
     sort_order: sortOrder,
+    ...(withTypeGroups ? { type_groups: cat.typeGroups ?? null } : {}),
   };
 }
 
@@ -202,7 +220,18 @@ export function mapProductRow(row: ProductRow): Product {
     isDemo: Boolean(row.is_demo),
     createdAt: row.created_at,
     translations: readTranslations(row.translations),
+    attributes: readAttributes(row.attributes),
+    promoTag: row.promo_tag === "promo" || row.promo_tag === "sale" ? row.promo_tag : undefined,
   };
+}
+
+function readAttributes(raw: unknown): Record<string, string[]> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (Array.isArray(value)) out[key] = value.filter((v): v is string => typeof v === "string");
+  }
+  return out;
 }
 
 export function toProductRow(product: Product): ProductRow {
@@ -230,6 +259,10 @@ export function toProductRow(product: Product): ProductRow {
     is_demo: Boolean(product.isDemo),
     created_at: product.createdAt || new Date().toISOString(),
     ...translationsColumn(product.translations),
+    // Колонку отправляем, только если типы выбраны в редакторе товара
+    ...(product.attributes ? { attributes: product.attributes } : {}),
+    // Тег отправляем, только если его ставили или снимали — до миграции сохранение не ломается
+    ...(product.promoTag !== undefined ? { promo_tag: product.promoTag } : {}),
   };
 }
 
@@ -397,10 +430,7 @@ export function toAboutRow(about: AboutContent): AboutContentRow {
 }
 
 export function mapOrderRow(row: OrderRow): OrderRequest {
-  const status: OrderRequest["status"] =
-    row.status === "in_progress" || row.status === "completed"
-      ? row.status
-      : "new";
+  const status: OrderRequest["status"] = isOrderStatus(row.status) ? row.status : "new";
   return {
     id: row.id,
     productId: row.product_id,

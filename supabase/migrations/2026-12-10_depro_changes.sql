@@ -46,3 +46,18 @@ alter table public.about_content add column if not exists translations jsonb;
 -- 6. Редактируемые блоки: «Почему DEPRO HOME» на главной и страница «Мебель на заказ»
 alter table public.about_content add column if not exists advantages jsonb;
 alter table public.about_content add column if not exists custom_page jsonb;
+
+-- 7. Типы товаров (подкатегории) редактируются в админке
+alter table public.categories add column if not exists type_groups jsonb;
+alter table public.products add column if not exists attributes jsonb;
+
+-- 8. Новые статусы заявок: «Отказ: не устроила цена», «Закрыта: отказ клиента»
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check
+  check (status in ('new', 'in_progress', 'completed', 'price_rejected', 'declined'));
+
+-- 9. Тег на карточке товара: «Акция» (promo) или «Распродажа» (sale)
+alter table public.products add column if not exists promo_tag text;
+alter table public.products drop constraint if exists products_promo_tag_check;
+alter table public.products add constraint products_promo_tag_check
+  check (promo_tag is null or promo_tag in ('promo', 'sale'));

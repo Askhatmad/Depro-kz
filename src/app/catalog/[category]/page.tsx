@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CatalogView } from "@/components/catalog/CatalogView";
+import { pageMeta } from "@/lib/site";
 import { getCategoryByIdServer } from "@/lib/supabase/queries";
 import { CATEGORIES } from "@/lib/utils";
 
@@ -23,10 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!meta) {
     return { title: "Категория не найдена — DEPRO HOME" };
   }
-  return {
+  return pageMeta({
     title: `${meta.name} — каталог DEPRO HOME`,
     description: meta.description,
-  };
+    path: `/catalog/${encodeURIComponent(meta.id)}`,
+    image: meta.image || undefined,
+  });
 }
 
 export default async function CategoryPage({ params }: Props) {

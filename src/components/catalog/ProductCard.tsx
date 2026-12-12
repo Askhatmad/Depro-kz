@@ -17,6 +17,7 @@ import {
   getDiscountPercent,
   getProductCardSpecs,
 } from "@/lib/utils";
+import { PROMO_TAGS } from "@/lib/promoTags";
 
 interface ProductCardProps {
   product: Product;
@@ -86,11 +87,16 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col justify-between gap-2 p-3 sm:p-3.5">
         <div className="space-y-1.5">
-          {(product.isBestseller || discount !== null) && (
+          {(product.isBestseller || product.promoTag || discount !== null) && (
             <div className="flex flex-wrap items-center gap-1">
               {product.isBestseller && (
                 <span className="inline-flex items-center rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
                   {t("Хит", "Хит")}
+                </span>
+              )}
+              {product.promoTag && (
+                <span className="inline-flex items-center rounded-full bg-sale/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sale">
+                  {t(PROMO_TAGS[product.promoTag].label, PROMO_TAGS[product.promoTag].labelKz)}
                 </span>
               )}
               {discount !== null && (

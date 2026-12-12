@@ -27,7 +27,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
           className="mt-6 inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>{t("Ко всем советам", "Барлық кеңестерге")}</span>
+          <span>{t("Назад в блог", "Блогқа оралу")}</span>
         </Link>
       </div>
     );
@@ -47,7 +47,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>{t("Все советы", "Барлық кеңестер")}</span>
+          <span>{t("Все статьи блога", "Блогтың барлық мақалалары")}</span>
         </Link>
 
         <header className="space-y-4">

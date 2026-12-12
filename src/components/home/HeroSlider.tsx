@@ -113,7 +113,6 @@ export function HeroSlider({ slides, variant = "hero", titleAs = "h1" }: HeroSli
                 alt={slideTitle}
                 className="absolute inset-0 h-full w-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35" />
 
               <div
                 className={`relative z-10 mx-auto flex h-full max-w-[1280px] items-center ${

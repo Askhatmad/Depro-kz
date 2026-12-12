@@ -14,9 +14,30 @@ export const BUILTIN_CATEGORY_IDS = [
 ] as const;
 
 export type MattressSegment = "comfort" | "elite" | "luxe";
+/** Тег на карточке товара: «Акция» или «Распродажа» */
+export type PromoTag = "promo" | "sale";
 export type SofaType = "straight" | "modular" | "corner";
 export type BedStyle = "classic" | "puffy" | "designer";
 export type BedSizeType = "single" | "semi" | "double";
+
+/** Вариант типа товара: «Прямой», «Угловой», «Дутые модели»… */
+export interface CategoryTypeOption {
+  id: string;
+  label: string;
+  labelKz: string;
+}
+
+/** Тип (подкатегория) внутри категории: «Тип дивана», «Дизайн модели»… */
+export interface CategoryTypeGroup {
+  id: string;
+  title: string;
+  titleKz: string;
+  /** Товар может относиться к нескольким вариантам (например, размеры кровати) */
+  multiple: boolean;
+  /** Делить каталог категории на разделы по этому типу */
+  groupInCatalog: boolean;
+  options: CategoryTypeOption[];
+}
 
 export interface CategoryMeta {
   id: CategoryId;
@@ -27,6 +48,8 @@ export interface CategoryMeta {
   description: string;
   descriptionKz: string;
   image: string;
+  /** Типы товаров; не задано — стандартные (см. lib/productTypes.ts) */
+  typeGroups?: CategoryTypeGroup[];
 }
 
 /** Казахский перевод полей из админки; ключ — путь к полю (см. lib/translations.ts) */
@@ -56,6 +79,8 @@ export interface Product {
   sofaType?: SofaType;
   bedStyle?: BedStyle;
   bedSizeTypes?: BedSizeType[];
+  /** Выбранные варианты типов: { "sofaType": ["corner"], "bedSize": ["semi", "double"] } */
+  attributes?: Record<string, string[]>;
   description: string;
   price: number;
   oldPrice?: number;
@@ -64,6 +89,8 @@ export interface Product {
   images: string[];
   inStock: boolean;
   isBestseller: boolean;
+  /** Тег «Акция» / «Распродажа»; null — тег снят (нужно, чтобы очистить колонку в базе) */
+  promoTag?: PromoTag | null;
   isDemo?: boolean;
   createdAt: string;
   translations?: Translations;
@@ -283,6 +310,8 @@ export interface AboutContent {
 
 export type OrderKind = "order" | "custom";
 
+export type OrderStatus = "new" | "in_progress" | "completed" | "price_rejected" | "declined";
+
 export interface OrderItem {
   name: string;
   sizeLabel?: string;
@@ -300,7 +329,7 @@ export interface OrderRequest {
   phone: string;
   comment: string;
   createdAt: string;
-  status: "new" | "in_progress" | "completed";
+  status: OrderStatus;
   kind: OrderKind;
   city: string;
   items?: OrderItem[];

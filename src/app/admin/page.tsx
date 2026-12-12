@@ -47,6 +47,7 @@ import {
 import { CategoryId, Product } from "@/lib/types";
 import { useCategories, useProducts } from "@/lib/useStoreData";
 import { formatPrice, getCategoryName } from "@/lib/utils";
+import { PROMO_TAGS } from "@/lib/promoTags";
 
 type AdminTab =
   | "slides"
@@ -71,7 +72,7 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: "bestsellers", label: "Хиты" },
   { id: "slides", label: "Слайдер" },
   { id: "advantages", label: "Почему DEPRO HOME" },
-  { id: "posts", label: "Статьи" },
+  { id: "posts", label: "Блог" },
   { id: "about", label: "О компании" },
   { id: "materials", label: "Анатомия комфорта" },
   { id: "contacts", label: "Контакты и шоурумы" },
@@ -438,6 +439,11 @@ export default function AdminPage() {
                       {product.isBestseller && (
                         <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-accent">
                           Хит
+                        </span>
+                      )}
+                      {product.promoTag && (
+                        <span className="rounded-full bg-sale/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-sale">
+                          {PROMO_TAGS[product.promoTag].label}
                         </span>
                       )}
                       {product.isDemo && (

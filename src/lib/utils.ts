@@ -464,3 +464,16 @@ export const DEFAULT_MATERIALS_BLOCK: MaterialsBlock = {
   description:
     "Сертифицированные компоненты, используемые в каталогах матрасов и кроватей DEPRO коллекции 2026 года.",
 };
+
+/** Есть ли у товара скидка: старая цена у товара или у любого из размеров */
+export function hasDiscount(product: Product): boolean {
+  if (getDiscountPercent(product.price, product.oldPrice) !== null) return true;
+  return (product.sizes ?? []).some((s) => getDiscountPercent(s.price, s.oldPrice) !== null);
+}
+
+/** Товары для блока «Акции и распродажа»: сначала с тегом, затем просто со скидкой */
+export function getPromoProducts(products: Product[]): Product[] {
+  return products
+    .filter((p) => p.promoTag || hasDiscount(p))
+    .sort((a, b) => Number(Boolean(b.promoTag)) - Number(Boolean(a.promoTag)));
+}

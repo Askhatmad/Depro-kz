@@ -7,15 +7,16 @@ import { Product } from "@/lib/types";
 
 interface BestsellersCarouselProps {
   products: Product[];
+  ariaLabel?: string;
 }
 
-export function BestsellersCarousel({ products }: BestsellersCarouselProps) {
+export function BestsellersCarousel({ products, ariaLabel }: BestsellersCarouselProps) {
   const { t } = useLanguage();
   if (products.length === 0) return null;
 
   return (
     <HorizontalCarousel
-      ariaLabel={t("Хиты продаж", "Сату көшбасшылары")}
+      ariaLabel={ariaLabel ?? t("Хиты продаж", "Сату көшбасшылары")}
       itemCount={products.length}
     >
       {products.map((product) => (

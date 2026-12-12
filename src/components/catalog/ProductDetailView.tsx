@@ -33,6 +33,7 @@ import {
   getCategoryName,
   getDiscountPercent,
 } from "@/lib/utils";
+import { PROMO_TAGS } from "@/lib/promoTags";
 
 interface ProductDetailViewProps {
   slug: string;
@@ -165,6 +166,12 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
               {product.isBestseller && (
                 <span className="inline-flex items-center rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
                   {t("Хит продаж", "Сату көшбасшысы")}
+                </span>
+              )}
+
+              {product.promoTag && (
+                <span className="inline-flex items-center rounded-full bg-sale/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sale">
+                  {t(PROMO_TAGS[product.promoTag].label, PROMO_TAGS[product.promoTag].labelKz)}
                 </span>
               )}
 

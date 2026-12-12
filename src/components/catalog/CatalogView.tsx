@@ -8,24 +8,14 @@ import { BestsellersCarousel } from "@/components/home/BestsellersCarousel";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { translateProductName, useLanguage } from "@/lib/i18n";
 
-import {
-  BedSizeType,
-  BedStyle,
-  CategoryId,
-  Locale,
-  MattressSegment,
-  Product,
-  SofaType,
-} from "@/lib/types";
+import { getProductTypeValues, getTypeGroups, typeLabel } from "@/lib/productTypes";
+import { CategoryId, Locale, Product } from "@/lib/types";
 import { useCategories, useProducts, useSiteProducts } from "@/lib/useStoreData";
 import {
-  getBedSizeTypes,
-  getBedStyle,
   getCategoryDescription,
   getCategoryMeta,
   getCategoryName,
-  getMattressSegment,
-  getSofaType,
+  getPromoProducts,
 } from "@/lib/utils";
 
 interface CatalogViewProps {
@@ -182,38 +172,6 @@ const TECH_FILTERS: FilterDef[] = [
   },
 ];
 
-const MATTRESS_SEGMENTS: {
-  id: MattressSegment;
-  labelRu: string;
-  labelKz: string;
-}[] = [
-  { id: "comfort", labelRu: "Комфорт", labelKz: "Комфорт" },
-  { id: "elite", labelRu: "Элитный", labelKz: "Элиталық" },
-  { id: "luxe", labelRu: "Люкс", labelKz: "Люкс" },
-];
-
-const SOFA_TYPES: { id: SofaType; labelRu: string; labelKz: string }[] = [
-  { id: "straight", labelRu: "Прямые", labelKz: "Тік дивандар" },
-  { id: "modular", labelRu: "Модульные", labelKz: "Модульді дивандар" },
-  { id: "corner", labelRu: "Угловые", labelKz: "Бұрышты дивандар" },
-];
-
-const BED_SIZE_TYPES: { id: BedSizeType; labelRu: string; labelKz: string }[] = [
-  { id: "single", labelRu: "Односпальные", labelKz: "Бір орындық" },
-  { id: "semi", labelRu: "Полуторные", labelKz: "Бір жарым орындық" },
-  { id: "double", labelRu: "Двуспальные", labelKz: "Екі орындық" },
-];
-
-const BED_STYLES: { id: BedStyle; labelRu: string; labelKz: string }[] = [
-  { id: "puffy", labelRu: "Дутые модели", labelKz: "Үлпілдек үлгілер" },
-  {
-    id: "designer",
-    labelRu: "Дизайнерские сложные",
-    labelKz: "Дизайнерлік күрделі",
-  },
-  { id: "classic", labelRu: "Классические", labelKz: "Классикалық" },
-];
-
 function getProductHaystack(product: Product): string {
   const specsStr = product.specs.map((s) => `${s.key} ${s.value}`).join(" ");
   return `${product.name} ${product.description} ${specsStr}`.toLowerCase();
@@ -253,14 +211,8 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
   const [maxPrice, setMaxPrice] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
 
-  const [segmentFilter, setSegmentFilter] = useState<MattressSegment | "all">(
-    "all"
-  );
-  const [sofaTypeFilter, setSofaTypeFilter] = useState<SofaType | "all">("all");
-  const [bedStyleFilter, setBedStyleFilter] = useState<BedStyle | "all">("all");
-  const [bedSizeFilter, setBedSizeFilter] = useState<BedSizeType | "all">(
-    "all"
-  );
+  // Фильтры по типам категории: { группа: выбранный вариант }
+  const [typeFilters, setTypeFilters] = useState<Record<string, string>>({});
 
   const [selectedFirmness, setSelectedFirmness] = useState<string[]>([]);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
@@ -271,6 +223,21 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     initialCategory !== "all"
       ? getCategoryMeta(initialCategory, categories)
       : undefined;
+  const typeGroups = useMemo(() => getTypeGroups(activeMeta), [activeMeta]);
+  // Разделы каталога — по типу с галочкой «делить на разделы», если по нему не фильтруют
+  const sectionGroup = typeGroups.find((g) => g.groupInCatalog);
+  const activeTypeFilters = typeGroups.filter((g) => typeFilters[g.id]);
+  // Пустые варианты (например, новая коллекция без товаров) в фильтрах не показываем
+  const usedTypeOptions = useMemo(() => {
+    const used = new Set<string>();
+    for (const g of typeGroups) {
+      for (const p of products) {
+        if (p.category !== initialCategory) continue;
+        for (const v of getProductTypeValues(p, g)) used.add(`${g.id}:${v}`);
+      }
+    }
+    return used;
+  }, [typeGroups, products, initialCategory]);
 
   const categoryProducts = useMemo(() => {
     return initialCategory === "all"
@@ -302,10 +269,7 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     (minPrice.trim() ? 1 : 0) +
     (maxPrice.trim() ? 1 : 0) +
     (inStockOnly ? 1 : 0) +
-    (segmentFilter !== "all" ? 1 : 0) +
-    (sofaTypeFilter !== "all" ? 1 : 0) +
-    (bedStyleFilter !== "all" ? 1 : 0) +
-    (bedSizeFilter !== "all" ? 1 : 0) +
+    activeTypeFilters.length +
     selectedFirmness.length +
     selectedMaterials.length +
     selectedTechs.length;
@@ -319,10 +283,7 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     setMinPrice("");
     setMaxPrice("");
     setInStockOnly(false);
-    setSegmentFilter("all");
-    setSofaTypeFilter("all");
-    setBedStyleFilter("all");
-    setBedSizeFilter("all");
+    setTypeFilters({});
     setSelectedFirmness([]);
     setSelectedMaterials([]);
     setSelectedTechs([]);
@@ -338,24 +299,8 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
       if (min !== null && !Number.isNaN(min) && p.price < min) return false;
       if (max !== null && !Number.isNaN(max) && p.price > max) return false;
 
-      if (initialCategory === "mattresses" && segmentFilter !== "all") {
-        if (getMattressSegment(p) !== segmentFilter) return false;
-      }
-
-      if (initialCategory === "sofas" && sofaTypeFilter !== "all") {
-        if (getSofaType(p) !== sofaTypeFilter) return false;
-      }
-
-      if (initialCategory === "beds") {
-        if (bedStyleFilter !== "all" && getBedStyle(p) !== bedStyleFilter) {
-          return false;
-        }
-        if (
-          bedSizeFilter !== "all" &&
-          !getBedSizeTypes(p).includes(bedSizeFilter)
-        ) {
-          return false;
-        }
+      for (const g of activeTypeFilters) {
+        if (!getProductTypeValues(p, g).includes(typeFilters[g.id])) return false;
       }
 
       if (selectedFirmness.length > 0) {
@@ -415,11 +360,8 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     inStockOnly,
     minPrice,
     maxPrice,
-    initialCategory,
-    segmentFilter,
-    sofaTypeFilter,
-    bedStyleFilter,
-    bedSizeFilter,
+    activeTypeFilters,
+    typeFilters,
     selectedFirmness,
     selectedMaterials,
     selectedTechs,
@@ -437,6 +379,8 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
     () => filteredProducts.filter((p) => p.isBestseller),
     [filteredProducts]
   );
+
+  const promoProducts = useMemo(() => getPromoProducts(filteredProducts), [filteredProducts]);
 
   const renderGrid = (items: Product[]) => (
     <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
@@ -482,144 +426,51 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
         <CategoryCarousel activeCategory={initialCategory} />
       </div>
 
-      {/* Подразделы активной категории (сегменты матрасов, типы диванов, размеры и модели кроватей) */}
-      {initialCategory === "mattresses" && (
-        <div className="mb-5 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-            {t("Сегмент:", "Сегмент:")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSegmentFilter("all")}
-            className={`h-9 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
-              segmentFilter === "all"
-                ? "border-primary bg-primary text-white"
-                : "border-border bg-surface text-ink hover:border-ink"
-            }`}
-          >
-            {t("Все сегменты", "Барлық сегменттер")}
-          </button>
-          {MATTRESS_SEGMENTS.map((seg) => (
-            <button
-              key={seg.id}
-              type="button"
-              onClick={() =>
-                setSegmentFilter((prev) => (prev === seg.id ? "all" : seg.id))
-              }
-              className={`h-9 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
-                segmentFilter === seg.id
-                  ? "border-primary bg-primary text-white"
-                  : "border-border bg-surface text-ink hover:border-ink"
-              }`}
-            >
-              {labelFor(seg, locale)}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {initialCategory === "sofas" && (
-        <div className="mb-5 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-            {t("Форма дивана:", "Диван түрі:")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSofaTypeFilter("all")}
-            className={`h-9 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
-              sofaTypeFilter === "all"
-                ? "border-primary bg-primary text-white"
-                : "border-border bg-surface text-ink hover:border-ink"
-            }`}
-          >
-            {t("Все модели", "Барлық үлгілер")}
-          </button>
-          {SOFA_TYPES.map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() =>
-                setSofaTypeFilter((prev) => (prev === st.id ? "all" : st.id))
-              }
-              className={`h-9 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
-                sofaTypeFilter === st.id
-                  ? "border-primary bg-primary text-white"
-                  : "border-border bg-surface text-ink hover:border-ink"
-              }`}
-            >
-              {labelFor(st, locale)}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {initialCategory === "beds" && (
+      {/* Типы активной категории (коллекции матрасов, типы диванов, размеры и дизайн кроватей) */}
+      {typeGroups.length > 0 && (
         <div className="mb-5 space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-              {t("Спальное место:", "Ұйықтайтын орын:")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setBedSizeFilter("all")}
-              className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
-                bedSizeFilter === "all"
+          {typeGroups.map((g) => {
+            const options = g.options.filter(
+              (o) => usedTypeOptions.has(`${g.id}:${o.id}`) || typeFilters[g.id] === o.id
+            );
+            if (options.length === 0) return null;
+            const selected = typeFilters[g.id] ?? "";
+            const chip = (active: boolean) =>
+              `h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                active
                   ? "border-primary bg-primary text-white"
                   : "border-border bg-surface text-ink hover:border-ink"
-              }`}
-            >
-              {t("Все размеры", "Барлық өлшемдер")}
-            </button>
-            {BED_SIZE_TYPES.map((sz) => (
-              <button
-                key={sz.id}
-                type="button"
-                onClick={() =>
-                  setBedSizeFilter((prev) => (prev === sz.id ? "all" : sz.id))
-                }
-                className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  bedSizeFilter === sz.id
-                    ? "border-primary bg-primary text-white"
-                    : "border-border bg-surface text-ink hover:border-ink"
-                }`}
-              >
-                {labelFor(sz, locale)}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-              {t("Дизайн модели:", "Үлгі дизайны:")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setBedStyleFilter("all")}
-              className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
-                bedStyleFilter === "all"
-                  ? "border-primary bg-primary text-white"
-                  : "border-border bg-surface text-ink hover:border-ink"
-              }`}
-            >
-              {t("Все модели", "Барлық үлгілер")}
-            </button>
-            {BED_STYLES.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() =>
-                  setBedStyleFilter((prev) => (prev === st.id ? "all" : st.id))
-                }
-                className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  bedStyleFilter === st.id
-                    ? "border-primary bg-primary text-white"
-                    : "border-border bg-surface text-ink hover:border-ink"
-                }`}
-              >
-                {labelFor(st, locale)}
-              </button>
-            ))}
-          </div>
+              }`;
+            return (
+              <div key={g.id} className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                  {typeLabel(g, locale)}:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTypeFilters((prev) => ({ ...prev, [g.id]: "" }))}
+                  className={chip(!selected)}
+                >
+                  {t("Все", "Барлығы")}
+                </button>
+                {options.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() =>
+                      setTypeFilters((prev) => ({
+                        ...prev,
+                        [g.id]: prev[g.id] === o.id ? "" : o.id,
+                      }))
+                    }
+                    className={chip(selected === o.id)}
+                  >
+                    {typeLabel(o, locale)}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -890,6 +741,31 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
             </section>
           )}
 
+          {!hasAnyFilterOrSearch && promoProducts.length > 0 && (
+            <section className="space-y-6">
+              <div className="flex items-baseline justify-between border-b border-border pb-3">
+                <div>
+                  <h2 className="h2-editorial">
+                    {t("Акции и распродажа", "Акциялар мен жеңілдіктер")}
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-secondary">
+                    {t(
+                      "Выгодные предложения и товары со скидкой",
+                      "Тиімді ұсыныстар мен жеңілдікпен тауарлар"
+                    )}
+                  </p>
+                </div>
+                <span className="text-sm text-ink-secondary tabular-nums">
+                  {promoProducts.length} {t("мод.", "үлгі")}
+                </span>
+              </div>
+              <BestsellersCarousel
+                products={promoProducts}
+                ariaLabel={t("Акции и распродажа", "Акциялар мен жеңілдіктер")}
+              />
+            </section>
+          )}
+
           {categories.map((cat) => {
             const catProducts = filteredProducts.filter(
               (p) => p.category === cat.id
@@ -915,67 +791,36 @@ export function CatalogView({ initialCategory = "all" }: CatalogViewProps) {
             );
           })}
         </div>
-      ) : initialCategory === "mattresses" && segmentFilter === "all" && sortBy === "default" ? (
+      ) : sectionGroup && !typeFilters[sectionGroup.id] && sortBy === "default" ? (
         <div className="space-y-12 md:space-y-16">
-          {MATTRESS_SEGMENTS.map((seg) => {
-            const segItems = filteredProducts.filter(
-              (p) => getMattressSegment(p) === seg.id
-            );
-            if (segItems.length === 0) return null;
-            return (
-              <section key={seg.id} className="space-y-5">
+          {[
+            ...sectionGroup.options.map((o) => ({
+              key: o.id,
+              title: typeLabel(o, locale),
+              items: filteredProducts.filter((p) =>
+                getProductTypeValues(p, sectionGroup).includes(o.id)
+              ),
+            })),
+            {
+              key: "__other",
+              title: t("Другие модели", "Басқа үлгілер"),
+              items: filteredProducts.filter(
+                (p) => getProductTypeValues(p, sectionGroup).length === 0
+              ),
+            },
+          ].map((section) =>
+            section.items.length === 0 ? null : (
+              <section key={section.key} className="space-y-5">
                 <div className="flex items-baseline justify-between border-b border-border pb-3">
-                  <h2 className="h2-editorial">
-                    {t("Сегмент:", "Сегмент:")} {labelFor(seg, locale)}
-                  </h2>
+                  <h2 className="h2-editorial">{section.title}</h2>
                   <span className="text-sm text-ink-secondary tabular-nums">
-                    {segItems.length} {t("мод.", "үлгі")}
+                    {section.items.length} {t("мод.", "үлгі")}
                   </span>
                 </div>
-                {renderGrid(segItems)}
+                {renderGrid(section.items)}
               </section>
-            );
-          })}
-        </div>
-      ) : initialCategory === "sofas" && sofaTypeFilter === "all" && sortBy === "default" ? (
-        <div className="space-y-12 md:space-y-16">
-          {SOFA_TYPES.map((st) => {
-            const typeItems = filteredProducts.filter(
-              (p) => getSofaType(p) === st.id
-            );
-            if (typeItems.length === 0) return null;
-            return (
-              <section key={st.id} className="space-y-5">
-                <div className="flex items-baseline justify-between border-b border-border pb-3">
-                  <h2 className="h2-editorial">{labelFor(st, locale)}</h2>
-                  <span className="text-sm text-ink-secondary tabular-nums">
-                    {typeItems.length} {t("мод.", "үлгі")}
-                  </span>
-                </div>
-                {renderGrid(typeItems)}
-              </section>
-            );
-          })}
-        </div>
-      ) : initialCategory === "beds" && bedStyleFilter === "all" && sortBy === "default" ? (
-        <div className="space-y-12 md:space-y-16">
-          {BED_STYLES.map((st) => {
-            const styleItems = filteredProducts.filter(
-              (p) => getBedStyle(p) === st.id
-            );
-            if (styleItems.length === 0) return null;
-            return (
-              <section key={st.id} className="space-y-5">
-                <div className="flex items-baseline justify-between border-b border-border pb-3">
-                  <h2 className="h2-editorial">{labelFor(st, locale)}</h2>
-                  <span className="text-sm text-ink-secondary tabular-nums">
-                    {styleItems.length} {t("мод.", "үлгі")}
-                  </span>
-                </div>
-                {renderGrid(styleItems)}
-              </section>
-            );
-          })}
+            )
+          )}
         </div>
       ) : (
         renderGrid(filteredProducts)

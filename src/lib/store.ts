@@ -170,9 +170,12 @@ export async function saveCategory(
   const supabase = getSupabaseBrowserClient();
   const { error } = await supabase
     .from("categories")
-    .upsert(list.map((c, idx) => toCategoryRow(c, idx + 1)), { onConflict: "id" });
+    .upsert(
+      list.map((c, idx) => toCategoryRow(c, idx + 1, list.some((x) => x.typeGroups))),
+      { onConflict: "id" }
+    );
   if (error) {
-    throw new Error(`Не удалось сохранить категорию: ${error.message}`);
+    throw new Error(saveErrorMessage("Не удалось сохранить категорию", error.message));
   }
   const next = await loadCategories();
   setCategoriesCache(next);
@@ -184,7 +187,8 @@ export async function saveCategoryOrder(
   list: CategoryMeta[]
 ): Promise<CategoryMeta[]> {
   const supabase = getSupabaseBrowserClient();
-  const rows = list.map((c, idx) => toCategoryRow(c, idx + 1));
+  const withTypeGroups = list.some((c) => c.typeGroups);
+  const rows = list.map((c, idx) => toCategoryRow(c, idx + 1, withTypeGroups));
   const { error } = await supabase
     .from("categories")
     .upsert(rows, { onConflict: "id" });
@@ -219,7 +223,12 @@ export async function deleteCategory(id: string): Promise<CategoryMeta[]> {
   if ((tableCount ?? 0) === 0) {
     const { error: seedError } = await supabase
       .from("categories")
-      .upsert(current.map((c, idx) => toCategoryRow(c, idx + 1)), { onConflict: "id" });
+      .upsert(
+        current.map((c, idx) =>
+          toCategoryRow(c, idx + 1, current.some((x) => x.typeGroups))
+        ),
+        { onConflict: "id" }
+      );
     if (seedError) {
       throw new Error(`Не удалось удалить категорию: ${seedError.message}`);
     }
@@ -258,6 +267,12 @@ export async function fetchProducts(force = false): Promise<Product[]> {
 function saveErrorMessage(prefix: string, message: string): string {
   if (/translations/.test(message)) {
     return "В базе нет колонки для казахских переводов. Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз.";
+  }
+  if (/promo_tag/.test(message)) {
+    return "В базе нет колонки для тегов «Акция» / «Распродажа». Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз.";
+  }
+  if (/attributes|type_groups/.test(message)) {
+    return "В базе нет колонок для типов товаров. Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и сохраните ещё раз.";
   }
   return `${prefix}: ${message}`;
 }
@@ -596,6 +611,11 @@ export async function updateOrderStatus(
     .select("*")
     .single();
   if (error) {
+    if (/check constraint|status_check/i.test(error.message)) {
+      throw new Error(
+        "База пока не знает новые статусы заявок. Выполните supabase/migrations/2026-12-10_depro_changes.sql в Supabase → SQL Editor и повторите."
+      );
+    }
     throw new Error(`Не удалось обновить статус заявки: ${error.message}`);
   }
   const updated = mapOrderRow(data as OrderRow);

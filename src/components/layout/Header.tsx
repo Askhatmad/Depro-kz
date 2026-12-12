@@ -26,7 +26,7 @@ export function Header() {
     { href: "/", label: t("Главная", "Басты бет") },
     { href: "/catalog", label: t("Каталог", "Каталог") },
     { href: "/custom", label: t("На заказ", "Тапсырыспен") },
-    { href: "/blog", label: t("Советы", "Кеңестер") },
+    { href: "/blog", label: t("Блог", "Блог") },
     { href: "/about", label: t("О компании", "Компания туралы") },
     { href: "/reviews", label: t("Отзывы", "Пікірлер") },
     { href: "/contacts", label: t("Контакты", "Байланыс") },

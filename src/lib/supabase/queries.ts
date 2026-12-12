@@ -1,9 +1,11 @@
-import { SEED_BLOG_POSTS, SEED_PRODUCTS } from "@/lib/seed";
-import type { BlogPost, CategoryMeta, Product } from "@/lib/types";
+import { SEED_ABOUT, SEED_BLOG_POSTS, SEED_PRODUCTS } from "@/lib/seed";
+import type { AboutContent, BlogPost, CategoryMeta, Product } from "@/lib/types";
 import { CATEGORIES } from "@/lib/utils";
 import {
+  AboutContentRow,
   BlogPostRow,
   CategoryRow,
+  mapAboutRow,
   mapBlogPostRow,
   mapCategoryRow,
   mapProductRow,
@@ -67,4 +69,55 @@ export async function getCategoryByIdServer(id: string): Promise<CategoryMeta | 
     }
   }
   return CATEGORIES.find((c) => c.id === id);
+}
+
+/* ---------- Списки для карты сайта и schema.org ---------- */
+
+async function listServer<Row, T>(
+  table: string,
+  map: (row: Row) => T,
+  fallback: T[],
+  orderBy?: string
+): Promise<T[]> {
+  if (isSupabaseServerConfigured()) {
+    try {
+      let query = createSupabaseServerClient().from(table).select("*");
+      if (orderBy) query = query.order(orderBy, { ascending: true });
+      const { data, error } = await query;
+      // Пустая таблица — сайт работает на стартовых данных, их и отдаём
+      if (!error && data) return data.length > 0 ? (data as Row[]).map(map) : fallback;
+    } catch {
+      // fallback ниже
+    }
+  }
+  return fallback;
+}
+
+export function listProductsServer(): Promise<Product[]> {
+  return listServer<ProductRow, Product>("products", mapProductRow, SEED_PRODUCTS);
+}
+
+export function listBlogPostsServer(): Promise<BlogPost[]> {
+  return listServer<BlogPostRow, BlogPost>("blog_posts", mapBlogPostRow, SEED_BLOG_POSTS);
+}
+
+export function listCategoriesServer(): Promise<CategoryMeta[]> {
+  return listServer<CategoryRow, CategoryMeta>("categories", mapCategoryRow, CATEGORIES, "sort_order");
+}
+
+/** Контакты и шоурумы компании (для schema.org) */
+export async function getAboutServer(): Promise<AboutContent> {
+  if (isSupabaseServerConfigured()) {
+    try {
+      const { data, error } = await createSupabaseServerClient()
+        .from("about_content")
+        .select("*")
+        .eq("id", "main")
+        .maybeSingle();
+      if (!error && data) return mapAboutRow(data as AboutContentRow);
+    } catch {
+      // fallback ниже
+    }
+  }
+  return SEED_ABOUT;
 }

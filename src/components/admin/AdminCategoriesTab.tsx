@@ -12,8 +12,10 @@ import {
   textareaCls,
   useAdminMutation,
 } from "@/components/admin/adminShared";
+import { TypeGroupsEditor, cleanTypeGroups } from "@/components/admin/TypeGroupsEditor";
+import { getProductTypeValues, getTypeGroups } from "@/lib/productTypes";
 import { deleteCategory, saveCategory, saveCategoryOrder } from "@/lib/store";
-import { BUILTIN_CATEGORY_IDS, CategoryMeta } from "@/lib/types";
+import { CategoryMeta } from "@/lib/types";
 import { useCategories, useProducts } from "@/lib/useStoreData";
 import { slugify } from "@/lib/utils";
 
@@ -28,8 +30,6 @@ const EMPTY_CATEGORY: CategoryMeta = {
   image: "",
 };
 
-const BUILTIN = new Set<string>(BUILTIN_CATEGORY_IDS);
-
 export function AdminCategoriesTab() {
   const [categories] = useCategories();
   const [products] = useProducts();
@@ -41,8 +41,21 @@ export function AdminCategoriesTab() {
 
   const countFor = (id: string) => products.filter((p) => p.category === id).length;
 
+  // Сколько товаров выбрали каждый вариант типа — показываем в редакторе
+  const typeUsage: Record<string, number> = {};
+  if (editing) {
+    for (const g of editing.cat.typeGroups ?? []) {
+      for (const p of products) {
+        if (p.category !== editing.cat.id) continue;
+        for (const v of getProductTypeValues(p, g)) {
+          typeUsage[`${g.id}:${v}`] = (typeUsage[`${g.id}:${v}`] ?? 0) + 1;
+        }
+      }
+    }
+  }
+
   const startNew = () => {
-    setEditing({ cat: { ...EMPTY_CATEGORY }, isNew: true });
+    setEditing({ cat: { ...EMPTY_CATEGORY, typeGroups: [] }, isNew: true });
     setIdTouched(false);
     setFormError("");
   };
@@ -81,6 +94,14 @@ export function AdminCategoriesTab() {
       descriptionKz: cat.descriptionKz.trim(),
       image: cat.image.trim(),
     };
+    // Типы сохраняем, только если их меняли: иначе остаются стандартные
+    // (и сохранение работает даже до миграции)
+    const original = categories.find((c) => c.id === id);
+    const groups = cleanTypeGroups(cat.typeGroups ?? []);
+    const changed =
+      Boolean(original?.typeGroups) ||
+      JSON.stringify(groups) !== JSON.stringify(getTypeGroups(original ?? clean));
+    if (changed) clean.typeGroups = groups;
     const idx = categories.findIndex((c) => c.id === id);
     const sortOrder = idx >= 0 ? idx + 1 : categories.length + 1;
     void run(() => saveCategory(clean, sortOrder), () => setEditing(null));
@@ -226,6 +247,12 @@ export function AdminCategoriesTab() {
             onChange={(image) => setField({ image })}
           />
 
+          <TypeGroupsEditor
+            value={editing.cat.typeGroups ?? []}
+            onChange={(typeGroups) => setEditing({ ...editing, cat: { ...editing.cat, typeGroups } })}
+            usage={typeUsage}
+          />
+
           <AdminError message={formError} />
 
           <div className="flex gap-2">
@@ -293,9 +320,9 @@ export function AdminCategoriesTab() {
                     <span className="truncate text-sm font-semibold text-ink">
                       {cat.name}
                     </span>
-                    {BUILTIN.has(cat.id) && (
+                    {getTypeGroups(cat).length > 0 && (
                       <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
-                        со спец-фильтрами
+                        типы: {getTypeGroups(cat).map((g) => g.title).join(", ")}
                       </span>
                     )}
                   </div>
@@ -317,7 +344,7 @@ export function AdminCategoriesTab() {
                 <button
                   type="button"
                   onClick={() => {
-                    setEditing({ cat: { ...cat }, isNew: false });
+                    setEditing({ cat: { ...cat, typeGroups: getTypeGroups(cat) }, isNew: false });
                     setFormError("");
                   }}
                   className="h-9 rounded-lg border border-border px-3 text-xs font-medium text-ink hover:border-ink"

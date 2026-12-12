@@ -9,16 +9,24 @@ import {
   BedStyle,
   CategoryId,
   MattressSegment,
+  PromoTag,
   Product,
   ProductSize,
   ProductSpec,
   Translations,
   SofaType,
 } from "@/lib/types";
+import { getProductTypeValues, getTypeGroups } from "@/lib/productTypes";
 import { IMAGE_HINTS } from "@/components/admin/ImageInputField";
 import { uploadImageToStorage } from "@/lib/supabase/storage";
 import { useCategories } from "@/lib/useStoreData";
 import { slugify } from "@/lib/utils";
+import { PROMO_TAGS } from "@/lib/promoTags";
+
+/** Id по времени — вызывается только при сохранении формы */
+function timeId(prefix: string): string {
+  return `${prefix}-${Date.now()}`;
+}
 
 interface ProductEditorModalProps {
   initial?: Product;
@@ -38,18 +46,36 @@ export function ProductEditorModal({
   const [category, setCategory] = useState<CategoryId>(
     initial?.category ?? categories[0]?.id ?? "mattresses"
   );
-  const [segment, setSegment] = useState<MattressSegment>(
-    initial?.segment ?? "comfort"
-  );
-  const [sofaType, setSofaType] = useState<SofaType>(
-    initial?.sofaType ?? "straight"
-  );
-  const [bedStyle, setBedStyle] = useState<BedStyle>(
-    initial?.bedStyle ?? "classic"
-  );
-  const [bedSizeTypes, setBedSizeTypes] = useState<BedSizeType[]>(
-    initial?.bedSizeTypes ?? ["double"]
-  );
+  // Выбранные типы товара: { группа: [варианты] }. У старых товаров — из прежних полей
+  const [attributes, setAttributes] = useState<Record<string, string[]>>(() => {
+    const own = { ...(initial?.attributes ?? {}) };
+    if (initial) {
+      const meta = categories.find((c) => c.id === initial.category);
+      for (const g of getTypeGroups(meta)) {
+        if (!own[g.id]) own[g.id] = getProductTypeValues(initial, g);
+      }
+    }
+    return own;
+  });
+  const typeGroups = getTypeGroups(categories.find((c) => c.id === category));
+  // Если категории подгрузились позже открытия формы — берём значения из прежних полей
+  const valuesFor = (groupId: string, prev = attributes) => {
+    if (prev[groupId]) return prev[groupId];
+    const g = typeGroups.find((x) => x.id === groupId);
+    return initial && g && initial.category === category ? getProductTypeValues(initial, g) : [];
+  };
+  const toggleType = (groupId: string, optionId: string, multiple: boolean) =>
+    setAttributes((prev) => {
+      const current = valuesFor(groupId, prev);
+      const next = multiple
+        ? current.includes(optionId)
+          ? current.filter((x) => x !== optionId)
+          : [...current, optionId]
+        : optionId
+          ? [optionId]
+          : [];
+      return { ...prev, [groupId]: next };
+    });
   const [price, setPrice] = useState(String(initial?.price ?? ""));
   const [oldPrice, setOldPrice] = useState(
     initial?.oldPrice ? String(initial.oldPrice) : ""
@@ -59,6 +85,7 @@ export function ProductEditorModal({
   const [isBestseller, setIsBestseller] = useState(
     initial?.isBestseller ?? false
   );
+  const [promoTag, setPromoTag] = useState<PromoTag | "">(initial?.promoTag ?? "");
   const [sizes, setSizes] = useState<ProductSize[]>(initial?.sizes ?? []);
   const [specs, setSpecs] = useState<ProductSpec[]>(
     initial?.specs ?? [{ key: "", value: "" }]
@@ -132,7 +159,7 @@ export function ProductEditorModal({
     e.preventDefault();
     if (saving || uploading) return;
     const cleanName = name.trim();
-    const cleanSlug = (slug.trim() || slugify(cleanName)) || `item-${Date.now()}`;
+    const cleanSlug = (slug.trim() || slugify(cleanName)) || timeId("item");
     const parsedPrice = Math.max(0, Number(price) || 0);
     const parsedOld = Number(oldPrice) || undefined;
 
@@ -147,21 +174,31 @@ export function ProductEditorModal({
             : undefined,
       }));
 
+    // Сохраняем только типы текущей категории и только существующие варианты
+    const cleanAttributes: Record<string, string[]> = {};
+    for (const g of typeGroups) {
+      const known = new Set(g.options.map((o) => o.id));
+      cleanAttributes[g.id] = valuesFor(g.id).filter((v) => known.has(v));
+    }
+    const first = (id: string) => cleanAttributes[id]?.[0];
+
     setSaving(true);
     setSaveError("");
     try {
       await onSave({
-      id: initial?.id ?? `prod-${Date.now()}`,
+      id: initial?.id ?? timeId("prod"),
       name: cleanName,
       slug: cleanSlug,
       category,
-      segment: category === "mattresses" ? segment : undefined,
-      sofaType: category === "sofas" ? sofaType : undefined,
-      bedStyle: category === "beds" ? bedStyle : undefined,
+      // Прежние колонки заполняем для совместимости; основное — attributes
+      segment: category === "mattresses" ? (first("segment") as MattressSegment | undefined) : undefined,
+      sofaType: category === "sofas" ? (first("sofaType") as SofaType | undefined) : undefined,
+      bedStyle: category === "beds" ? (first("bedStyle") as BedStyle | undefined) : undefined,
       bedSizeTypes:
-        category === "beds" && bedSizeTypes.length > 0
-          ? bedSizeTypes
+        category === "beds" && (cleanAttributes.bedSize?.length ?? 0) > 0
+          ? (cleanAttributes.bedSize as BedSizeType[])
           : undefined,
+      attributes: typeGroups.length > 0 ? cleanAttributes : undefined,
       description: description.trim(),
       price: parsedPrice,
       oldPrice: parsedOld,
@@ -170,6 +207,8 @@ export function ProductEditorModal({
       images,
       inStock,
       isBestseller,
+      // null снимает тег в базе; undefined — колонку не трогаем (тега не было и нет)
+      promoTag: promoTag || (initial?.promoTag ? null : undefined),
       isDemo: initial?.isDemo,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
       translations: pruneTranslations(translations, translationFields),
@@ -272,90 +311,57 @@ export function ProductEditorModal({
             </select>
           </div>
 
-          {category === "mattresses" && (
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                Сегмент матраса
-              </label>
-              <select
-                value={segment}
-                onChange={(e) => setSegment(e.target.value as MattressSegment)}
-                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
-              >
-                <option value="comfort">Комфорт</option>
-                <option value="elite">Элитный</option>
-                <option value="luxe">Люкс</option>
-              </select>
-            </div>
-          )}
-
-          {category === "sofas" && (
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                Тип дивана
-              </label>
-              <select
-                value={sofaType}
-                onChange={(e) => setSofaType(e.target.value as SofaType)}
-                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
-              >
-                <option value="straight">Прямой</option>
-                <option value="modular">Модульный</option>
-                <option value="corner">Угловой</option>
-              </select>
-            </div>
-          )}
-
-          {category === "beds" && (
-            <>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                  Дизайн модели кровати
-                </label>
-                <select
-                  value={bedStyle}
-                  onChange={(e) => setBedStyle(e.target.value as BedStyle)}
-                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
-                >
-                  <option value="classic">Классическая</option>
-                  <option value="puffy">Дутая модель</option>
-                  <option value="designer">Дизайнерская сложная модель</option>
-                </select>
+          {typeGroups.length > 0 && (
+            <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 sm:col-span-2">
+              <p className="text-[11px] text-ink-secondary">
+                Типы товара — по ним работают фильтры и разделы каталога. Список типов и
+                вариантов настраивается во вкладке «Категории».
+              </p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {typeGroups.map((g) => {
+                  const selected = valuesFor(g.id);
+                  return (
+                    <div key={g.id}>
+                      <span className="mb-1 block text-xs font-medium text-ink-secondary">
+                        {g.title}
+                        {g.multiple ? " (можно несколько)" : ""}
+                      </span>
+                      {g.multiple ? (
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1.5">
+                          {g.options.map((o) => (
+                            <label
+                              key={o.id}
+                              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(o.id)}
+                                onChange={() => toggleType(g.id, o.id, true)}
+                                className="h-4 w-4 accent-primary"
+                              />
+                              <span>{o.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <select
+                          value={selected[0] ?? ""}
+                          onChange={(e) => toggleType(g.id, e.target.value, false)}
+                          className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink outline-none focus:border-ink"
+                        >
+                          <option value="">— не выбрано —</option>
+                          {g.options.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div>
-                <span className="mb-1 block text-xs font-medium text-ink-secondary">
-                  Варианты спального места
-                </span>
-                <div className="flex flex-wrap gap-3 pt-2">
-                  {(
-                    [
-                      { id: "single", label: "Односпальная" },
-                      { id: "semi", label: "Полуторная" },
-                      { id: "double", label: "Двуспальная" },
-                    ] as const
-                  ).map((sz) => (
-                    <label
-                      key={sz.id}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={bedSizeTypes.includes(sz.id)}
-                        onChange={() =>
-                          setBedSizeTypes((prev) =>
-                            prev.includes(sz.id)
-                              ? prev.filter((x) => x !== sz.id)
-                              : [...prev, sz.id]
-                          )
-                        }
-                        className="h-4 w-4 accent-primary"
-                      />
-                      <span>{sz.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </>
+            </div>
           )}
 
           <div>
@@ -407,7 +413,26 @@ export function ProductEditorModal({
             />
             Хит продаж
           </label>
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+            Тег на карточке:
+            <select
+              value={promoTag}
+              onChange={(e) => setPromoTag(e.target.value as PromoTag | "")}
+              className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
+            >
+              <option value="">— нет —</option>
+              {(Object.keys(PROMO_TAGS) as PromoTag[]).map((tag) => (
+                <option key={tag} value={tag}>
+                  {PROMO_TAGS[tag].label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        <p className="-mt-2 text-xs text-ink-secondary">
+          Товары с тегом «Акция» или «Распродажа», а также со старой ценой, показываются на
+          главной в блоке «Акции и распродажа».
+        </p>
 
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-secondary">
