@@ -1,6 +1,6 @@
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 import type { AboutContent, BlogPost, Product } from "@/lib/types";
-import { getShowrooms } from "@/lib/utils";
+import { getShowroomMapUrl, getShowrooms } from "@/lib/utils";
 
 /**
  * Разметка schema.org (JSON-LD): по ней Google и Яндекс показывают в выдаче
@@ -50,7 +50,7 @@ export function organizationSchema(about: AboutContent) {
           },
           ...(tel ? { telephone: tel } : {}),
           ...(hours ? { openingHours: hours } : {}),
-          ...(room.mapUrl ? { hasMap: room.mapUrl } : {}),
+          hasMap: getShowroomMapUrl(room),
         };
       }),
     ],

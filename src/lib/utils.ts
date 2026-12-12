@@ -452,9 +452,15 @@ export function formatShowroomAddress(room: Showroom): string {
   return `${city}, ${room.address}`;
 }
 
+/** Карточка шоурума в Алматы (ТД «Саламат-1») в 2GIS — пока в админке не задана своя ссылка */
+const DEFAULT_SHOWROOM_MAP_URLS: Record<string, string> = {
+  "showroom-almaty": "https://go.2gis.com/oCF6n",
+};
+
 /** Ссылка «Построить маршрут»: своя ссылка из админки или поиск 2GIS по городу и адресу */
 export function getShowroomMapUrl(room: Showroom): string {
   if (room.mapUrl && /^https?:\/\//i.test(room.mapUrl)) return room.mapUrl;
+  if (DEFAULT_SHOWROOM_MAP_URLS[room.id]) return DEFAULT_SHOWROOM_MAP_URLS[room.id];
   return `https://2gis.kz/search/${encodeURIComponent(formatShowroomAddress(room))}`;
 }
 
