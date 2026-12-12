@@ -57,13 +57,14 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
       href={`/product/${product.slug}`}
       className={`group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md ${className}`}
     >
-      <div className="relative aspect-[4/3] w-full bg-muted p-2.5 sm:p-3">
+      {/* Фото в карточке — фиксированно вертикальное 3:4, заполняет рамку целиком */}
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={mainImage}
           alt={displayName}
           loading="lazy"
-          className="h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
         />
 
         <button
